@@ -1,0 +1,156 @@
+import React, { useEffect, useState } from "react";
+import "./yangyang-ai.css";
+
+const PROVIDERS = {
+  gemini: {
+    label: "Gemini",
+    placeholder: "Gemini API key",
+    model: "gemini-2.5-flash",
+    help: "Google AI Studio에서 무료 API 키를 발급할 수 있어요.",
+  },
+  openrouter: {
+    label: "OpenRouter",
+    placeholder: "OpenRouter API key",
+    model: "openrouter/free",
+    help: "모델 칸에 openrouter/free를 사용하면 사용 가능한 무료 모델을 선택해요.",
+  },
+  groq: {
+    label: "Groq",
+    placeholder: "Groq API key",
+    model: "llama-3.3-70b-versatile",
+    help: "Groq 무료 한도와 사용 가능한 모델은 계정에 따라 달라질 수 있어요.",
+  },
+  huggingface: {
+    label: "Hugging Face",
+    placeholder: "Hugging Face token",
+    model: "Qwen/Qwen2.5-Coder-32B-Instruct",
+    help: "Inference Providers에서 사용 가능한 모델과 무료 한도를 확인하세요.",
+  },
+};
+
+const initialMessages = [{
+  role: "assistant",
+  content: "안녕! 나는 양양 AI야. 제공자를 선택하고 API 키를 입력하면 실제 AI 모델과 대화할 수 있어. API 키는 이 컴포넌트 메모리에만 보관하고 자동 저장하지 않아.",
+}];
+
+export default function YangYangAI() {
+  const [provider, setProvider] = useState("openrouter");
+  const [model, setModel] = useState(PROVIDERS.openrouter.model);
+  const [apiKey, setApiKey] = useState("");
+  const [messages, setMessages] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("yangyang-ai-chat") || "null");
+      return Array.isArray(saved) && saved.length ? saved : initialMessages;
+    } catch { return initialMessages; }
+  });
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    try { localStorage.setItem("yangyang-ai-chat", JSON.stringify(messages.slice(-80))); } catch {}
+  }, [messages]);
+
+  function changeProvider(next) {
+    setProvider(next);
+    setModel(PROVIDERS[next].model);
+    setError("");
+  }
+
+  async function requestAI(history) {
+    const clean = history.filter(m => m.role === "user" || m.role === "assistant")
+      .slice(-20).map(m => ({ role: m.role, content: m.content }));
+
+    if (provider === "gemini") {
+      const contents = clean.map(m => ({
+        role: m.role === "assistant" ? "model" : "user",
+        parts: [{ text: m.content }],
+      }));
+      const response = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/" +
+          encodeURIComponent(model.trim()) + ":generateContent?key=" + encodeURIComponent(apiKey.trim()),
+        { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents, generationConfig: { temperature: 0.7, maxOutputTokens: 2048 } }) }
+      );
+      const data = await response.json();
+      if (!response.ok) throw new Error(data?.error?.message || "Gemini 요청 실패");
+      return (data.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
+    }
+
+    const endpoints = {
+      openrouter: "https://openrouter.ai/api/v1/chat/completions",
+      groq: "https://api.groq.com/openai/v1/chat/completions",
+      huggingface: "https://router.huggingface.co/v1/chat/completions",
+    };
+    const response = await fetch(endpoints[provider], {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiKey.trim() },
+      body: JSON.stringify({
+        model: model.trim(),
+        messages: clean,
+        temperature: 0.7,
+        max_tokens: 2048,
+        stream: false,
+      }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data?.error?.message || data?.message || ("HTTP " + response.status));
+    return data.choices?.[0]?.message?.content?.trim() || "";
+  }
+
+  async function send(event) {
+    event?.preventDefault();
+    const text = input.trim();
+    if (!text || busy) return;
+    if (!apiKey.trim()) { setError("먼저 선택한 제공자의 API 키를 입력해 줘."); return; }
+    if (!model.trim()) { setError("모델 이름을 입력해 줘."); return; }
+    const next = [...messages, { role: "user", content: text }];
+    setMessages(next);
+    setInput("");
+    setBusy(true);
+    setError("");
+    try {
+      const answer = await requestAI(next);
+      if (!answer) throw new Error("모델이 빈 응답을 반환했어. 모델 이름이나 제공자 상태를 확인해 줘.");
+      setMessages(current => [...current, { role: "assistant", content: answer }]);
+    } catch (err) {
+      setError((err?.message || "요청 실패") + " · API 키, 모델 이름, 무료 한도 및 네트워크를 확인해 줘.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <div className="yyai">
+    <header className="yyai-header">
+      <div><div className="yyai-kicker">YANGYANG AI</div><h2>양양 AI 채팅</h2><p>무료 제공자 API · 실제 모델 연결</p></div>
+      <button className="yyai-clear" onClick={() => { setMessages(initialMessages); setError(""); }}>대화 초기화</button>
+    </header>
+    <div className="yyai-config">
+      <label>AI 제공자
+        <select value={provider} onChange={e => changeProvider(e.target.value)}>
+          {Object.entries(PROVIDERS).map(([key, p]) => <option key={key} value={key}>{p.label}</option>)}
+        </select>
+      </label>
+      <label>모델 이름
+        <input value={model} onChange={e => setModel(e.target.value)} spellCheck="false" />
+      </label>
+      <label className="yyai-key">API 키 (화면에서만 입력)
+        <input value={apiKey} onChange={e => setApiKey(e.target.value)} type="password" placeholder={PROVIDERS[provider].placeholder} autoComplete="off" />
+      </label>
+      <p className="yyai-help">{PROVIDERS[provider].help} API 키는 대화 기록에 저장하지 않아. 공용 기기라면 사용 후 키를 지워 줘.</p>
+    </div>
+    <div className="yyai-messages" aria-live="polite">
+      {messages.map((m, i) => <div className={"yyai-message " + m.role} key={i}>
+        <b>{m.role === "assistant" ? "양양 AI" : "나"}</b>
+        <div className="yyai-message-text">{m.content}</div>
+      </div>)}
+      {busy && <div className="yyai-message assistant"><b>양양 AI</b><div className="yyai-message-text">모델에 요청 중…</div></div>}
+    </div>
+    {error && <div className="yyai-error" role="alert">{error}</div>}
+    <form className="yyai-compose" onSubmit={send}>
+      <textarea value={input} onChange={e => setInput(e.target.value)} placeholder="양양 AI에게 메시지 보내기…" rows={2} disabled={busy} />
+      <button type="submit" disabled={busy || !input.trim()}>{busy ? "대기 중…" : "보내기"}</button>
+    </form>
+    <p className="yyai-footnote">API 제공자의 무료 한도·약관이 적용돼. 이 화면은 API 키를 서버로 보내지 않고 브라우저에서 제공자에게 직접 요청해.</p>
+  </div>;
+}
