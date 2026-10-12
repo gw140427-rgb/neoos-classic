@@ -21,7 +21,7 @@ This is a working map of the repository, not a claim that every component is pro
 
 - `Neoos.py`, `test_neoos.py`: Python CLI and its tests. Keep until callers and tests are reviewed.
 - `installer.py`: terminal installer **simulation**, not a real disk installer. It must not claim to install a kernel, create accounts, or write an ISO.
-- `boot/README.md` and root `grub.cfg`: older bootable-image experiment; not the canonical PC ISO workflow. Preserve as historical material until dependencies are confirmed.
+- `boot/README.md` and `boot/legacy-grub.cfg`: archived boot-image experiment; not used by the canonical PC ISO workflow.
 - `scripts/termux_ubuntu_install.sh`: optional Termux/proot Ubuntu installer; it modifies the user's Termux environment and must remain opt-in.
 - `scripts/setup-neoos-super-mcp.sh`: optional setup script for a separate MCP project.
 
