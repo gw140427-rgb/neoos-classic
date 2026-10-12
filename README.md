@@ -14,7 +14,7 @@ NeoOS Lab is a small open-source project with three deliberately separate tracks
 
 ## 1. Browser UI
 
-The Vercel site is a project dashboard and demo, not a browser-based real OS.
+The Vercel site is a project dashboard and demo, not a browser-based real OS. A GitHub Pages fallback workflow is also included; it builds the site under the repository path `/neoos/` and deploys only from `main`. It is not considered live until the Pages deployment succeeds.
 
 - The Files demo and Terminal demo use browser JavaScript and `localStorage`; they do not read or execute commands in the Debian container.
 - Notes and UI preferences are stored in browser `localStorage`.
