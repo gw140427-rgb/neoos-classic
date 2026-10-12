@@ -68,8 +68,11 @@ export default function YangYangAI() {
       }));
       const response = await fetch(
         "https://generativelanguage.googleapis.com/v1beta/models/" +
-          encodeURIComponent(model.trim()) + ":generateContent?key=" + encodeURIComponent(apiKey.trim()),
-        { method: "POST", headers: { "Content-Type": "application/json" },
+          encodeURIComponent(model.trim()) + ":generateContent",
+        { method: "POST", headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey.trim(),
+          },
           body: JSON.stringify({ contents, generationConfig: { temperature: 0.7, maxOutputTokens: 2048 } }) }
       );
       const data = await response.json();
