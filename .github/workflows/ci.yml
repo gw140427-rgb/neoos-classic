@@ -83,6 +83,36 @@ jobs:
             -d '{"command":"id"}' http://127.0.0.1:18081/exec)
           test "$status" = "503"
           grep -q "Command execution is disabled" /tmp/bridge-response.json
+      - name: Verify token-protected command execution
+        run: |
+          TOKEN="neoos-ci-test-token-0123456789-abcdefghijklmnopqrstuvwxyz"
+          docker run -d --name neoos-linux-token-ci \
+            --read-only \
+            --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+            --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            --memory 512m \
+            --cpus 0.75 \
+            --pids-limit 128 \
+            --env "NEOOS_BRIDGE_TOKEN=$TOKEN" \
+            -p 127.0.0.1:18082:8081 \
+            neoos-linux:ci
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:18082/health >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          denied=$(curl --silent --output /tmp/bridge-noauth.json --write-out "%{http_code}" \
+            -X POST -H "Content-Type: application/json" \
+            -d '{"command":"printf denied"}' http://127.0.0.1:18082/exec)
+          test "$denied" = "401"
+          response=$(curl --fail --silent \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{"command":"printf bridge-auth-ok"}' \
+            http://127.0.0.1:18082/exec)
+          echo "$response" | grep -q "bridge-auth-ok"
       - name: Cleanup test container
         if: always()
-        run: docker rm -f neoos-linux-ci || true
+        run: docker rm -f neoos-linux-ci neoos-linux-token-ci || true
