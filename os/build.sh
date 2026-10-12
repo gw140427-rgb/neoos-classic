@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-WORK="/tmp/neoos-archiso"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/neoos-archiso.XXXXXX")"
 PROFILE="$WORK/profile"
 OUT="$ROOT/out"
-rm -rf "$WORK" "$OUT"
+trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK" "$OUT"
-pacman -Sy --noconfirm archiso
+pacman -Syu --noconfirm archiso
 cp -a /usr/share/archiso/configs/releng "$PROFILE"
 cat >> "$PROFILE/packages.x86_64" <<'PACKAGES'
 plasma-meta

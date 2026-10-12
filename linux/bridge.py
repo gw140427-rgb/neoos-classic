@@ -4,6 +4,7 @@ The bridge is intentionally reachable only on the private Compose network.
 It never mounts the Docker socket or host filesystem.
 """
 
+import hmac
 import json
 import os
 import subprocess
@@ -14,6 +15,7 @@ PORT = int(os.environ.get("PORT", "8081"))
 MAX_COMMAND = 1000
 MAX_OUTPUT = 12000
 TIMEOUT = 8
+BRIDGE_TOKEN = os.environ.get("NEOOS_BRIDGE_TOKEN", "").strip()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -35,6 +37,19 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path != "/exec":
             return self._json(404, {"ok": False, "error": "Not Found"})
+
+        # Command execution is disabled unless a strong token is configured.
+        if len(BRIDGE_TOKEN) < 32:
+            return self._json(
+                503,
+                {"ok": False, "error": "Command execution is disabled; configure NEOOS_BRIDGE_TOKEN"},
+            )
+        auth = self.headers.get("Authorization", "")
+        prefix = "Bearer "
+        supplied = auth[len(prefix):] if auth.startswith(prefix) else ""
+        if not supplied or not hmac.compare_digest(supplied, BRIDGE_TOKEN):
+            return self._json(401, {"ok": False, "error": "Unauthorized"})
+
         try:
             length = int(self.headers.get("Content-Length", "0"))
             if length <= 0 or length > 16 * 1024:

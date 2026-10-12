@@ -4,6 +4,8 @@ services:
   linux:
     build: ./linux
     container_name: neoos-linux
+    environment:
+      NEOOS_BRIDGE_TOKEN: ${NEOOS_BRIDGE_TOKEN:-}
     expose:
       - "8081"
     healthcheck:

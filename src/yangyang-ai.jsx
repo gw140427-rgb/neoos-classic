@@ -33,16 +33,32 @@ const initialMessages = [{
   content: "안녕! 나는 양양 AI야. 제공자를 선택하고 API 키를 입력하면 실제 AI 모델과 대화할 수 있어. API 키는 이 컴포넌트 메모리에만 보관하고 자동 저장하지 않아.",
 }];
 
+function loadMessages() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("yangyang-ai-chat") || "null");
+    if (!Array.isArray(saved)) return initialMessages;
+
+    const valid = saved
+      .filter(message =>
+        message &&
+        typeof message === "object" &&
+        (message.role === "user" || message.role === "assistant") &&
+        typeof message.content === "string"
+      )
+      .map(message => ({ role: message.role, content: message.content }))
+      .slice(-80);
+
+    return valid.length ? valid : initialMessages;
+  } catch {
+    return initialMessages;
+  }
+}
+
 export default function YangYangAI() {
   const [provider, setProvider] = useState("openrouter");
   const [model, setModel] = useState(PROVIDERS.openrouter.model);
   const [apiKey, setApiKey] = useState("");
-  const [messages, setMessages] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem("yangyang-ai-chat") || "null");
-      return Array.isArray(saved) && saved.length ? saved : initialMessages;
-    } catch { return initialMessages; }
-  });
+  const [messages, setMessages] = useState(loadMessages);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -58,8 +74,10 @@ export default function YangYangAI() {
   }
 
   async function requestAI(history) {
-    const clean = history.filter(m => m.role === "user" || m.role === "assistant")
-      .slice(-20).map(m => ({ role: m.role, content: m.content }));
+    const clean = history
+      .filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+      .slice(-20)
+      .map(m => ({ role: m.role, content: m.content }));
 
     if (provider === "gemini") {
       const contents = clean.map(m => ({
@@ -68,9 +86,18 @@ export default function YangYangAI() {
       }));
       const response = await fetch(
         "https://generativelanguage.googleapis.com/v1beta/models/" +
-          encodeURIComponent(model.trim()) + ":generateContent?key=" + encodeURIComponent(apiKey.trim()),
-        { method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents, generationConfig: { temperature: 0.7, maxOutputTokens: 2048 } }) }
+          encodeURIComponent(model.trim()) + ":generateContent",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey.trim(),
+          },
+          body: JSON.stringify({
+            contents,
+            generationConfig: { temperature: 0.7, maxOutputTokens: 2048 },
+          }),
+        }
       );
       const data = await response.json();
       if (!response.ok) throw new Error(data?.error?.message || "Gemini 요청 실패");
@@ -84,7 +111,10 @@ export default function YangYangAI() {
     };
     const response = await fetch(endpoints[provider], {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiKey.trim() },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + apiKey.trim(),
+      },
       body: JSON.stringify({
         model: model.trim(),
         messages: clean,

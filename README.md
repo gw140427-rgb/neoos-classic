@@ -1,105 +1,82 @@
-# NeoOS
+# NeoOS Lab
 
-NeoOS 저장소는 현재 **Podroid의 Alpine Linux에서 Docker로 Debian Linux 컨테이너를 실행하는 용도**로 정리되어 있습니다.
+NeoOS Lab is a small open-source project with three deliberately separate tracks: a browser demo, a Podroid/Docker Linux container, and an experimental PC Linux live ISO. They are not one integrated operating system yet.
 
-## 현재 구조
+## Choose a track
 
-    Podroid Alpine Linux
-    └── Docker
-        └── neoos-linux
-            └── Debian Linux
+| Track | Folder / entry | What it really is | Status |
+|---|---|---|---|
+| Browser UI and YangYang AI | `src/`, `index.html` | React/Vite website; demo files/terminal run in the browser, AI calls provider APIs | Experimental |
+| Podroid Linux container | `compose.yaml`, `linux/` | Docker container running Debian on a Podroid/Alpine host | Container prototype |
+| NeoOS PC Edition | `os/` | Archiso-based x86_64 live ISO with Linux kernel and KDE Plasma | Experimental live ISO |
+| Termux AI Room | `ai-room/` | Separate Android/Termux setup and backup scripts for AI tools | Utility scripts |
+| Python CLI | `Neoos.py`, `test_neoos.py` | A small Python command shell, not a kernel or complete operating system | Legacy CLI |
 
-- Podroid Alpine Linux: Docker를 실행하는 호스트
-- neoos-linux: Debian Bookworm 기반 Linux 컨테이너
-- 현재 구성에서는 NeoOS 웹 서버, Vercel 배포, Windows 컨테이너를 사용하지 않습니다.
-- Debian은 Podroid에 직접 설치하지 않고 Docker 컨테이너로 실행합니다.
+## 1. Browser UI
 
-## Podroid에서 실행하는 방법
+The Vercel site is a project dashboard and demo, not a browser-based real OS. A GitHub Pages fallback workflow is also included; it builds the site under the repository path `/neoos/` and deploys only from `main`. It is not considered live until the Pages deployment succeeds.
 
-### 1. 저장소 받기
+- The Files demo and Terminal demo use browser JavaScript and `localStorage`; they do not read or execute commands in the Debian container.
+- Notes and UI preferences are stored in browser `localStorage`.
+- YangYang AI can send requests directly from the browser to Gemini, OpenRouter, Groq, or Hugging Face. A provider key and an available model are required; provider options in the UI do not guarantee a successful live request.
+- Conversation history is stored in browser `localStorage`. API keys should never be committed to Git.
 
-    git clone https://github.com/gw140427-rgb/neoos.git
-    cd neoos
+## 2. Podroid + Docker Debian container
 
-이미 클론해 둔 경우에는 최신 변경사항을 먼저 받습니다.
+Expected layout:
 
-    cd ~/neoos
-    git pull
+```text
+Podroid / Alpine Linux
+└── Docker Compose
+    └── neoos-linux (Debian)
+```
 
-### 2. Debian Linux 컨테이너 빌드 및 실행
+Run on a Podroid host with Docker Compose installed:
 
-    docker compose up -d --build
+```sh
+git clone https://github.com/gw140427-rgb/neoos.git
+cd neoos
+docker compose up -d --build
+docker compose ps
+docker exec -it neoos-linux /bin/bash
+```
 
-### 3. 실행 상태 확인
+The container has a read-only root filesystem, a persistent home volume, resource limits, dropped Linux capabilities, and `no-new-privileges`.
 
-    docker compose ps
+**Security:** `linux/bridge.py` has a command-execution endpoint, but command execution is disabled by default. It requires a `NEOOS_BRIDGE_TOKEN` of at least 32 characters and a matching `Authorization: Bearer ...` header. Do not expose this bridge to the public internet. The current browser UI is not connected to this API.
 
-neoos-linux 컨테이너가 실행 중이면 정상입니다.
+## 3. NeoOS PC Edition
 
-### 4. Debian Linux 접속
+`os/` is the canonical PC Linux experiment. It uses Archiso to build an x86_64 live ISO with the Linux kernel and KDE Plasma. It is not a new kernel, not an Android boot image, and not yet a proven installable distribution.
 
-    docker exec -it neoos-linux /bin/bash
+- Build guide: [os/README.md](os/README.md)
+- Build workflow: [NeoOS PC ISO Actions](https://github.com/gw140427-rgb/neoos/actions/workflows/neoos-pc-iso.yml)
+- Test the generated ISO in a virtual machine first. Do not overwrite a real disk or phone boot partition.
 
-접속하면 Debian Linux 셸에서 명령어를 사용할 수 있습니다.
+The older `boot/` directory now holds an archived GRUB experiment and is not part of the canonical build path.
 
-    cat /etc/os-release
-    uname -a
-    pwd
-    ls
+## Development checks
 
-나가려면:
+The main CI workflow runs Python unit tests, builds the Vite website, and builds/smoke-tests the Debian container image.
 
-    exit
+Local commands:
 
-## 중요한 점
+```sh
+python3 -m unittest test_neoos -v
+npm install --no-audit --no-fund
+npm run build
+docker build ./linux --file linux/Dockerfile --tag neoos-linux:local
+```
 
-현재 compose.yaml은 **Debian Linux 컨테이너만 실행하도록 구성**되어 있습니다.
+A successful build is not proof of a working PC ISO on all hardware or a successful request to every AI provider. Those need separate, recorded tests.
 
-따라서 다음과 같은 예전 방식은 현재 사용하지 않습니다.
+## Project scope and decisions
 
-- NeoOS 웹 터미널
-- Vercel 배포
-- Windows 컨테이너
-- docker compose up neoos
-- http://127.0.0.1:10000 웹 접속
+- [Architecture and file map](docs/ARCHITECTURE.md)
+- [Scope, risks, and verification checklist](docs/PROJECT_SCOPE.md)
 
-현재 필요한 명령은 아래 4개입니다.
+The project favors a small number of verifiable features over a long list of untested integrations. Legacy code is reviewed before removal; user data and generated ISO output must not be deleted as part of routine cleanup.
 
-    cd ~/neoos
-    git pull
-    docker compose up -d --build
-    docker exec -it neoos-linux /bin/bash
+## License
 
-## 컨테이너 구성
-
-현재 Debian 컨테이너에는 다음과 같은 제한이 적용되어 있습니다.
-
-- Debian Bookworm Slim
-- Bash
-- Python 3
-- 홈 디렉터리 영속 볼륨
-- 읽기 전용 루트 파일시스템
-- 임시 /tmp, /run
-- CPU 제한
-- 메모리 제한
-- 프로세스 수 제한
-- 추가 Linux capability 제거
-- no-new-privileges 적용
-
-따라서 일반적인 Docker 컨테이너보다 제한된 환경입니다.
-
-## 저장소의 주요 파일
-
-- compose.yaml — Podroid용 Debian Linux 컨테이너 구성
-- linux/Dockerfile — Debian 컨테이너 이미지 구성
-- linux/bridge.py — 내부 Linux 브리지
-- Neoos.py — 기존 NeoOS CLI 코드
-- installer.py — 기존 NeoOS 설치 관련 코드
-- test_neoos.py — 기존 NeoOS 테스트
-- scripts/ — 관련 설치 스크립트
-
-현재 Podroid에서 실제로 사용하는 핵심 구성은 compose.yaml과 linux/입니다.
-
-## 라이선스
-
-MIT License - [LICENSE](LICENSE) 참고
+MIT License — see [LICENSE](LICENSE).

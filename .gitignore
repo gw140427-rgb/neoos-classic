@@ -2,13 +2,33 @@
 __pycache__/
 *.py[cod]
 *.egg-info/
+.venv/
 
-# NeoOS 데이터 (계정 DB, 로컬 데이터)
+# Web build and dependencies
+node_modules/
+dist/
+npm-debug.log*
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# NeoOS data (account DB, local data)
 database.db
 database.db-*
+*.sqlite
+*.sqlite3
 
-# 로컬 볼륨 (dockurr windows 등)
+# Local volumes and generated OS images
 windows/
-
-# 로그 등
+out/
+*.iso
+*.img
 *.log
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
