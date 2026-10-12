@@ -1,7 +1,8 @@
 import React,{useEffect,useMemo,useState}from"react";
 import{createRoot}from"react-dom/client";
 import"./style.css";
-const APPS=[{id:"files",name:"Files",icon:"📁",title:"파일 관리자"},{id:"notes",name:"Notes",icon:"📝",title:"메모"},{id:"terminal",name:"Terminal",icon:"⌨️",title:"터미널"},{id:"settings",name:"Settings",icon:"⚙️",title:"설정"},{id:"about",name:"NeoOS",icon:"◈",title:"NeoOS 정보"}];
+import YangYangAI from "./yangyang-ai.jsx";
+const APPS=[{id:"files",name:"Files",icon:"📁",title:"파일 관리자"},{id:"notes",name:"Notes",icon:"📝",title:"메모"},{id:"terminal",name:"Terminal",icon:"⌨️",title:"터미널"},{id:"settings",name:"Settings",icon:"⚙️",title:"설정"},{id:"about",name:"NeoOS",icon:"◈",title:"NeoOS 정보"},{id:"yangyang-ai",name:"YangYang AI",icon:"🤖",title:"양양 AI 채팅"}];
 function App(){
 const[windows,setWindows]=useState([]),[active,setActive]=useState(null),[boot,setBoot]=useState(true),[dark,setDark]=useState(()=>localStorage.getItem("neoos-dark")!=="false"),[wall,setWall]=useState(()=>localStorage.getItem("neoos-wall")||"aurora"),[files,setFiles]=useState(()=>JSON.parse(localStorage.getItem("neoos-files")||'{"README.txt":"Welcome to NeoOS v2.0"}')),[note,setNote]=useState(()=>localStorage.getItem("neoos-note")||"NeoOS에 오신 것을 환영합니다."),[query,setQuery]=useState("");
 useEffect(()=>{const t=setTimeout(()=>setBoot(false),900);return()=>clearTimeout(t)},[]);
@@ -18,6 +19,7 @@ return <main className={"os "+(dark?"dark":"light")+" wall-"+wall}>
 {query!==""&&<div className="search"><input autoFocus placeholder="NeoOS에서 검색..." value={query.trim()===""?"":query} onChange={e=>setQuery(e.target.value)}/><div>{filtered.map(a=><button key={a.id} onClick={()=>{open(a.id);setQuery("")}}>{a.icon} {a.name}</button>)}</div></div>}</main>}
 function Window({app,index,active,onFocus,onClose,children}){return <div className={"window "+(active?"active":"")} style={{zIndex:active?100:10+index}} onMouseDown={onFocus}><div className="titlebar"><div><span>{app.icon}</span><b>{app.title}</b></div><button onClick={onClose}>×</button></div><div className="window-body">{children}</div></div>}
 function AppContent({id,files,setFiles,note,setNote,dark,setDark,wall,setWall,names}){
+if(id==="yangyang-ai")return <YangYangAI/>;
 if(id==="files")return <div className="files"><div className="file-head"><b>내 파일</b><button onClick={()=>setFiles(f=>({...f,["새파일-"+Date.now()+".txt"]:""}))}>＋ 새 파일</button></div>{names.map(n=><div className="file-row" key={n}><span>📄</span><b>{n}</b><small>{files[n]?.length||0} bytes</small></div>)}</div>;
 if(id==="notes")return <div className="notes"><textarea value={note} onChange={e=>setNote(e.target.value)} placeholder="메모를 입력하세요..."/><small>자동 저장됨 · localStorage</small></div>;
 if(id==="settings")return <div className="settings"><h2>Settings</h2><label>테마 <button onClick={()=>setDark(!dark)}>{dark?"🌙 Dark":"☀️ Light"}</button></label><label>배경 <select value={wall} onChange={e=>setWall(e.target.value)}><option value="aurora">Aurora</option><option value="midnight">Midnight</option><option value="sky">Sky</option></select></label><div className="setting-card"><b>NeoOS v2.0</b><span>브라우저 저장소 기반 개인 웹 OS</span></div></div>;
