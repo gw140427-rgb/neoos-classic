@@ -53,7 +53,7 @@ The container has a read-only root filesystem, a persistent home volume, resourc
 - Build workflow: [NeoOS PC ISO Actions](https://github.com/gw140427-rgb/neoos/actions/workflows/neoos-pc-iso.yml)
 - Test the generated ISO in a virtual machine first. Do not overwrite a real disk or phone boot partition.
 
-The older `boot/` notes describe a separate Debian Live Build experiment and are not the canonical build path.
+The older `boot/` directory now holds an archived GRUB experiment and is not part of the canonical build path.
 
 ## Development checks
 
