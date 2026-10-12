@@ -4,7 +4,7 @@ This is a working map of the repository, not a claim that every component is pro
 
 ## Main product tracks
 
-- **Website:** `index.html`, `src/main.jsx`, `src/style.css`, `src/yangyang-ai.jsx`, `src/yangyang-ai.css`, `package.json`, `vercel.json`.
+- **Website:** `index.html`, `src/`, `package.json`, `vite.config.js`, `vercel.json`. The GitHub Pages fallback build uses `/neoos/` as its base path.
   - React/Vite browser UI.
   - Browser file/terminal screens are simulations. They do not execute commands on the host.
   - YangYang AI sends browser-to-provider API requests; each provider/model requires separate validation.
@@ -32,7 +32,7 @@ This is a working map of the repository, not a claim that every component is pro
 2. Vite website production build.
 3. Linux container build, health endpoint smoke test, and check that unauthenticated command execution is disabled.
 
-`.github/workflows/neoos-pc-iso.yml` builds the PC ISO separately because it is slower and uses a privileged build container.
+`.github/workflows/neoos-pc-iso.yml` builds the PC ISO separately because it is slower and uses a privileged build container. `.github/workflows/pages.yml` validates the static site on PRs and deploys it to GitHub Pages only from `main`; a PR build does not publish the site.
 
 Removed from the active workflow set during cleanup:
 - Duplicate Python test workflow.
