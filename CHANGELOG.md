@@ -2,6 +2,8 @@
 
 - Split the documented project scope into browser UI, Podroid/Docker Debian container, PC Linux live ISO, Termux AI Room, and legacy Python CLI.
 - Marked browser Files/Terminal screens as simulations and added a separate Linux project hub to the site.
+- Reformatted the browser app into readable components and made browser-storage loading resilient to malformed or unavailable local storage.
+- Added a GitHub Pages fallback build/deploy workflow with a repository-specific Vite base path; the fallback is not considered live until deployment succeeds.
 - Disabled Linux bridge command execution by default; a strong bearer token is required.
 - Moved Gemini API key transmission from the URL query string to a request header.
 - Consolidated CI into Python tests, website build, and Debian container smoke/security checks.
