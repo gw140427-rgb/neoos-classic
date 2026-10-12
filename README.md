@@ -1,105 +1,74 @@
 # NeoOS
 
-NeoOS 저장소는 현재 **Podroid의 Alpine Linux에서 Docker로 Debian Linux 컨테이너를 실행하는 용도**로 정리되어 있습니다.
+NeoOS는 **휴대폰 환경에서 Linux 컨테이너를 실험하고, 브라우저 기반 작업 공간과 AI 채팅을 함께 개발하는 개인 오픈소스 프로젝트**입니다. 아직 완성된 운영체제나 범용 서버 관리 플랫폼은 아닙니다.
 
-## 현재 구조
+## 프로젝트의 두 영역
 
-    Podroid Alpine Linux
-    └── Docker
-        └── neoos-linux
-            └── Debian Linux
+### 1. Podroid + Docker 기반 Linux 컨테이너
 
-- Podroid Alpine Linux: Docker를 실행하는 호스트
-- neoos-linux: Debian Bookworm 기반 Linux 컨테이너
-- 현재 구성에서는 NeoOS 웹 서버, Vercel 배포, Windows 컨테이너를 사용하지 않습니다.
-- Debian은 Podroid에 직접 설치하지 않고 Docker 컨테이너로 실행합니다.
+현재 저장소의 컨테이너 구성은 Podroid의 Alpine Linux에서 Docker로 Debian 컨테이너를 실행합니다.
 
-## Podroid에서 실행하는 방법
+```text
+Podroid / Alpine Linux
+└── Docker Compose
+    └── neoos-linux (Debian)
+```
 
-### 1. 저장소 받기
+실행 방법:
 
-    git clone https://github.com/gw140427-rgb/neoos.git
-    cd neoos
+```sh
+git clone https://github.com/gw140427-rgb/neoos.git
+cd neoos
+docker compose up -d --build
+docker compose ps
+docker exec -it neoos-linux /bin/bash
+```
 
-이미 클론해 둔 경우에는 최신 변경사항을 먼저 받습니다.
+주요 파일:
+- `compose.yaml` — 컨테이너 설정과 리소스 제한
+- `linux/Dockerfile` — Debian 이미지 구성
+- `linux/bridge.py` — 컨테이너 내부 브리지의 상태 확인 및 명령 실행 API
 
-    cd ~/neoos
-    git pull
+**보안 주의:** `linux/bridge.py`의 `POST /exec`는 전달받은 셸 명령을 실행합니다. Compose 설정은 포트를 호스트에 공개하지 않지만, 브리지를 공개 네트워크에 노출하거나 인증 없이 외부에서 접근 가능하게 만들면 안 됩니다. 현재 브리지는 공개 서비스용으로 검증되지 않았습니다.
 
-### 2. Debian Linux 컨테이너 빌드 및 실행
+### 2. 브라우저 기반 NeoOS UI와 YangYang AI
 
-    docker compose up -d --build
+저장소에는 React + Vite 웹 UI도 있습니다. 파일 목록, 메모, 설정, 터미널 화면은 현재 브라우저 저장소와 JavaScript로 구현된 **실험용 시뮬레이션**입니다.
 
-### 3. 실행 상태 확인
+- 브라우저의 파일·메모는 `localStorage`에 저장됩니다. Debian 컨테이너의 실제 파일 시스템과 연결되어 있지 않습니다.
+- 터미널 화면의 명령은 실제 Linux 셸에서 실행되지 않습니다.
+- YangYang AI는 Gemini, OpenRouter, Groq, Hugging Face API에 직접 요청하도록 작성되어 있습니다. 제공자별 계정·모델·무료 한도가 필요하며, 실제 API 연결은 각 제공자의 유효한 키로 별도 확인해야 합니다.
+- AI 대화 기록은 브라우저 `localStorage`에 저장되고, API 키는 컴포넌트 상태에만 보관하도록 작성되어 있습니다. 공용 기기에서는 사용 후 키 입력란을 비우세요.
 
-    docker compose ps
+웹 UI를 실제 Linux 관리 도구로 설명하거나, 아직 검증되지 않은 기능을 완성된 기능으로 표시하지 않습니다.
 
-neoos-linux 컨테이너가 실행 중이면 정상입니다.
+## 현재 범위와 검증 상태
 
-### 4. Debian Linux 접속
+프로젝트 범위, 기능 분류, 알려진 위험과 우선순위는 [docs/PROJECT_SCOPE.md](docs/PROJECT_SCOPE.md)에 기록합니다. 구현 상태가 바뀌면 해당 문서와 테스트 결과를 함께 갱신합니다.
 
-    docker exec -it neoos-linux /bin/bash
+- **핵심 후보:** Podroid/Docker 환경에서 제한된 Debian 컨테이너를 실행하고 상태를 확인하는 흐름
+- **실험 기능:** 브라우저 UI, 시뮬레이션 터미널, YangYang AI 제공자 연결
+- **레거시 코드:** `Neoos.py`, `installer.py` 및 관련 테스트. 현재 컨테이너 구성과의 통합 여부는 별도 확인이 필요합니다.
 
-접속하면 Debian Linux 셸에서 명령어를 사용할 수 있습니다.
+새 기능을 늘리기 전에 실제 사용 흐름, 보안 경계, 테스트 재현성부터 개선하는 것을 우선합니다.
 
-    cat /etc/os-release
-    uname -a
-    pwd
-    ls
+## 개발 및 테스트
 
-나가려면:
+웹 UI 빌드:
 
-    exit
+```sh
+npm install
+npm run build
+```
 
-## 중요한 점
+Python CLI 테스트:
 
-현재 compose.yaml은 **Debian Linux 컨테이너만 실행하도록 구성**되어 있습니다.
+```sh
+python3 -m unittest test_neoos -v
+```
 
-따라서 다음과 같은 예전 방식은 현재 사용하지 않습니다.
-
-- NeoOS 웹 터미널
-- Vercel 배포
-- Windows 컨테이너
-- docker compose up neoos
-- http://127.0.0.1:10000 웹 접속
-
-현재 필요한 명령은 아래 4개입니다.
-
-    cd ~/neoos
-    git pull
-    docker compose up -d --build
-    docker exec -it neoos-linux /bin/bash
-
-## 컨테이너 구성
-
-현재 Debian 컨테이너에는 다음과 같은 제한이 적용되어 있습니다.
-
-- Debian Bookworm Slim
-- Bash
-- Python 3
-- 홈 디렉터리 영속 볼륨
-- 읽기 전용 루트 파일시스템
-- 임시 /tmp, /run
-- CPU 제한
-- 메모리 제한
-- 프로세스 수 제한
-- 추가 Linux capability 제거
-- no-new-privileges 적용
-
-따라서 일반적인 Docker 컨테이너보다 제한된 환경입니다.
-
-## 저장소의 주요 파일
-
-- compose.yaml — Podroid용 Debian Linux 컨테이너 구성
-- linux/Dockerfile — Debian 컨테이너 이미지 구성
-- linux/bridge.py — 내부 Linux 브리지
-- Neoos.py — 기존 NeoOS CLI 코드
-- installer.py — 기존 NeoOS 설치 관련 코드
-- test_neoos.py — 기존 NeoOS 테스트
-- scripts/ — 관련 설치 스크립트
-
-현재 Podroid에서 실제로 사용하는 핵심 구성은 compose.yaml과 linux/입니다.
+각 테스트 명령은 해당 런타임과 의존성이 준비된 환경에서 실행하세요. 빌드 성공만으로 실제 AI 제공자 연결이나 Linux 컨테이너 동작 전체가 검증되는 것은 아닙니다.
 
 ## 라이선스
 
-MIT License - [LICENSE](LICENSE) 참고
+MIT License — [LICENSE](LICENSE) 참고.
