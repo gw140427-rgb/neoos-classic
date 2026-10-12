@@ -1,0 +1,88 @@
+name: Free GitHub AI model smoke test
+
+on:
+  push:
+    branches:
+      - deploy/render-free-inference-20261012
+    paths:
+      - ".github/workflows/ai-model-smoke.yml"
+      - "deploy/render-free-inference/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-model-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  run-small-model:
+    # Public repository: use GitHub-hosted standard runner for a temporary test only.
+    # This is NOT a persistent API server.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Show runner resources
+        run: |
+          echo "Runner memory:"
+          free -h || true
+          echo "CPU:"
+          nproc
+
+      - name: Start quantized model in Docker
+        run: |
+          docker pull ghcr.io/ggml-org/llama.cpp:server
+          docker run -d --name neoos-ai-smoke \
+            -p 127.0.0.1:8080:8080 \
+            ghcr.io/ggml-org/llama.cpp:server \
+            -hf tensorblock/Qwen2.5-Coder-0.5B-Instruct-GGUF:Q2_K \
+            --host 0.0.0.0 --port 8080 -c 1024 --parallel 1 \
+            --alias qwen2.5-coder-0.5b
+
+      - name: Wait for model and verify real response
+        run: |
+          mkdir -p test-results
+          ready=0
+          for i in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8080/health >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 5
+          done
+          if [ "$ready" -ne 1 ]; then
+            docker logs neoos-ai-smoke | tail -n 160
+            echo "Model did not become healthy within 7.5 minutes."
+            exit 1
+          fi
+          curl --fail --silent --show-error \
+            -H 'Content-Type: application/json' \
+            -d '{"model":"qwen2.5-coder-0.5b","messages":[{"role":"user","content":"Reply with exactly: NEOOS_AI_OK"}],"temperature":0,"max_tokens":24}' \
+            http://127.0.0.1:8080/v1/chat/completions | tee test-results/chat-response.json
+          python - <<'PY'
+          import json
+          with open("test-results/chat-response.json", encoding="utf-8") as f:
+              data = json.load(f)
+          text = data["choices"][0]["message"]["content"]
+          if not text.strip():
+              raise SystemExit("Model returned empty content")
+          print("\nVerified non-empty model response:", repr(text))
+          PY
+
+      - name: Save diagnostic logs
+        if: always()
+        run: |
+          mkdir -p test-results
+          docker logs neoos-ai-smoke > test-results/model.log 2>&1 || true
+          free -h > test-results/runner-memory.txt || true
+          docker rm -f neoos-ai-smoke >/dev/null 2>&1 || true
+
+      - name: Upload smoke-test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: neoos-ai-smoke-results
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 3
