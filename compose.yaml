@@ -5,7 +5,6 @@ services:
     build:
       context: .
       dockerfile: web/Dockerfile
-    container_name: neoos-web
     environment:
       NEOOS_BRIDGE_TOKEN: ${NEOOS_BRIDGE_TOKEN:-}
       NEOOS_LINUX_BRIDGE_URL: http://linux:8081
@@ -29,7 +28,6 @@ services:
 
   linux:
     build: ./linux
-    container_name: neoos-linux
     environment:
       NEOOS_BRIDGE_TOKEN: ${NEOOS_BRIDGE_TOKEN:-}
     expose:
