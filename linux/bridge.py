@@ -1,4 +1,4 @@
-"""Minimal internal bridge for NeoOS -> isolated Linux container.
+""""Minimal internal bridge for NeoOS -> isolated Linux container.
 
 The bridge is intentionally reachable only on the private Compose network.
 It never mounts the Docker socket or host filesystem.
@@ -9,6 +9,8 @@ import json
 import os
 import subprocess
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from diagnostics import collect_diagnostics
 
 HOST = "0.0.0.0"
 PORT = int(os.environ.get("PORT", "8081"))
@@ -31,6 +33,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/health":
             self._json(200, {"ok": True, "service": "neoos-linux"})
+        elif self.path == "/diagnostics":
+            # Read-only data only: no shell commands, writes, or Docker socket access.
+            self._json(200, collect_diagnostics())
         else:
             self._json(404, {"ok": False, "error": "Not Found"})
 
