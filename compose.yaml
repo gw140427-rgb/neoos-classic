@@ -1,6 +1,32 @@
 # Podroid용 Debian Linux 컨테이너
 # NeoOS 웹 서버는 여기서 실행하지 않습니다.
 services:
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    container_name: neoos-web
+    environment:
+      NEOOS_BRIDGE_TOKEN: ${NEOOS_BRIDGE_TOKEN:-}
+      NEOOS_LINUX_BRIDGE_URL: http://linux:8081
+      PORT: "8080"
+    depends_on:
+      linux:
+        condition: service_started
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    cpus: "0.50"
+    pids_limit: 64
+    restart: unless-stopped
+
   linux:
     build: ./linux
     container_name: neoos-linux
