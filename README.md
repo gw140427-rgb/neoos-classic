@@ -35,8 +35,12 @@ Phone browser (http://127.0.0.1:8080)
 From the repository folder on a Podroid host with Docker Compose:
 
 ```sh
-# Generate a strong token and save it locally in .env (never commit .env)
-python3 -c 'import secrets; print("NEOOS_BRIDGE_TOKEN=" + secrets.token_urlsafe(32))' > .env
+# Generate a strong token. This appends only when .env has no token line; it never overwrites .env.
+if [ -f .env ] && grep -q '^NEOOS_BRIDGE_TOKEN=' .env; then
+  echo "NEOOS_BRIDGE_TOKEN already exists; keep your current .env and verify the value is at least 32 characters."
+else
+  printf '\nNEOOS_BRIDGE_TOKEN=%s\n' "$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')" >> .env
+fi
 docker compose up -d --build
 docker compose ps
 ```
