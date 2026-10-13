@@ -1,5 +1,5 @@
 # Podroid용 Debian Linux 컨테이너
-# NeoOS 웹 서버는 여기서 실행하지 않습니다.
+# 로컬 NeoOS 웹 패널과 Debian Linux 컨테이너를 함께 실행합니다.
 services:
   web:
     build:
