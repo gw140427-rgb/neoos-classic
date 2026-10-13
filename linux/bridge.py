@@ -10,8 +10,9 @@ import os
 import subprocess
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-HOST = "0.0.0.0"
+HOST = os.environ.get("HOST", "0.0.0.0")
 PORT = int(os.environ.get("PORT", "8081"))
+LINUX_HOME = os.environ.get("NEOOS_LINUX_HOME", "/home/neoos")
 MAX_COMMAND = 1000
 MAX_OUTPUT = 12000
 TIMEOUT = 8
@@ -63,7 +64,7 @@ class Handler(BaseHTTPRequestHandler):
 
             result = subprocess.run(
                 ["/bin/bash", "-lc", cmd],
-                cwd="/home/neoos",
+                cwd=LINUX_HOME,
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
@@ -71,7 +72,7 @@ class Handler(BaseHTTPRequestHandler):
                 timeout=TIMEOUT,
                 check=False,
                 env={
-                    "HOME": "/home/neoos",
+                    "HOME": LINUX_HOME,
                     "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
                     "LANG": "C.UTF-8",
                     "TERM": "xterm-256color",
