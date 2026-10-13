@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "dist");
 const port = Number(process.env.PORT || 8080);
+const host = process.env.HOST || "0.0.0.0";
 const bridgeUrl = (process.env.NEOOS_LINUX_BRIDGE_URL || "http://linux:8081").replace(/\/$/, "");
 const token = (process.env.NEOOS_BRIDGE_TOKEN || "").trim();
 const maxBody = 16 * 1024;
@@ -86,4 +87,4 @@ const server = http.createServer(async (req, res) => {
   } catch { return send(res, 500, "Internal Server Error", "text/plain; charset=utf-8"); }
 });
 
-server.listen(port, "0.0.0.0", () => console.log(`NeoOS local panel listening on 0.0.0.0:${port}; Linux bridge: ${bridgeUrl}`));
+server.listen(port, host, () => console.log(`NeoOS local panel listening on ${host}:${port}; Linux bridge: ${bridgeUrl}`));
