@@ -1,4 +1,4 @@
-""""Minimal internal bridge for NeoOS -> isolated Linux container.
+"""Minimal internal bridge for NeoOS -> isolated Linux container.
 
 The bridge is intentionally reachable only on the private Compose network.
 It never mounts the Docker socket or host filesystem.
