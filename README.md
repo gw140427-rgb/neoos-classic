@@ -21,29 +21,31 @@ The Vercel site is a project dashboard and demo, not a browser-based real OS. A 
 - YangYang AI can send requests directly from the browser to Gemini, OpenRouter, Groq, or Hugging Face. A provider key and an available model are required; provider options in the UI do not guarantee a successful live request.
 - Conversation history is stored in browser `localStorage`. API keys should never be committed to Git.
 
-## 2. Podroid + Docker Debian container
+## 2. Local NeoOS panel + real Debian terminal (Podroid + Docker)
 
-Expected layout:
+This path connects the NeoOS React interface to a real Debian container. The web panel is served locally; terminal commands run inside the unprivileged `neoos` container user, not in browser JavaScript and not on the Android host.
 
 ```text
-Podroid / Alpine Linux
-└── Docker Compose
-    └── neoos-linux (Debian)
+Phone browser (http://127.0.0.1:8080)
+└── neoos-web (static UI + same-origin API proxy)
+    └── private Compose network
+        └── neoos-linux (Debian Bash + bridge)
 ```
 
-Run on a Podroid host with Docker Compose installed:
+From the repository folder on a Podroid host with Docker Compose:
 
 ```sh
-git clone https://github.com/gw140427-rgb/neoos.git
-cd neoos
+# Generate a strong token and save it locally in .env (never commit .env)
+python3 -c 'import secrets; print("NEOOS_BRIDGE_TOKEN=" + secrets.token_urlsafe(32))' > .env
 docker compose up -d --build
 docker compose ps
-docker exec -it neoos-linux /bin/bash
 ```
 
-The container has a read-only root filesystem, a persistent home volume, resource limits, dropped Linux capabilities, and `no-new-privileges`.
+Open `http://127.0.0.1:8080` in the browser on the same device, open **Terminal**, and try `cat /etc/os-release`, `pwd`, or `uname -a`. If the bridge token is absent or too short, the UI reports that command execution is disabled.
 
-**Security:** `linux/bridge.py` has a command-execution endpoint, but command execution is disabled by default. It requires a `NEOOS_BRIDGE_TOKEN` of at least 32 characters and a matching `Authorization: Bearer ...` header. Do not expose this bridge to the public internet. The current browser UI is not connected to this API.
+The web port is deliberately bound to `127.0.0.1`; do not change it to a public/LAN binding without adding proper authentication and a security review. The Debian container has a read-only root filesystem, persistent `/home/neoos` volume, CPU/memory/process limits, dropped Linux capabilities, and `no-new-privileges`. Commands can still change or delete files in the persistent container home, so treat the terminal as a real shell.
+
+The deployed static Vercel/GitHub Pages site cannot reach this private container. Use the local panel URL above for real Linux; the hosted site remains a UI/demo until a separately secured remote backend is deliberately deployed.
 
 ## 3. NeoOS PC Edition
 
