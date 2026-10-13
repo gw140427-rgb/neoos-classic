@@ -11,3 +11,10 @@
 .linux-edition a:hover{text-decoration:underline}
 .linux-warning,.term-notice{padding:10px 12px;border:1px solid rgba(237,179,75,.35);border-radius:10px;background:rgba(237,179,75,.08);font-size:12px;line-height:1.5}
 .term-notice{margin:0 0 10px;color:inherit;opacity:.9}
+
+/* Real Linux terminal connection state */
+.term-status{display:flex;align-items:center;gap:8px;font-size:12px;opacity:.8;margin:0 0 10px}
+.status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#eab308}
+.status-dot.online{background:#4ade80;box-shadow:0 0 8px #4ade8077}
+.term-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.term-retry{border:1px solid currentColor;border-radius:7px;padding:5px 8px;background:transparent;color:inherit;font-size:11px;cursor:pointer}
