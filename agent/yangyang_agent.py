@@ -6,6 +6,7 @@ commands: only a small, explicit set of checks is available as tools.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import subprocess
@@ -91,6 +92,20 @@ TOOLS = [
     },
 ]
 
+
+def tools_for_mode(mode: str) -> list[dict[str, Any]]:
+    """Return only tools permitted for the selected agent profile."""
+    if mode not in {"plan", "review", "build"}:
+        raise ValueError(f"Unknown agent mode: {mode}")
+    if mode == "build":
+        return TOOLS
+    # Like a coding agent's plan/review profile, these modes are strictly read-only.
+    return [
+        tool for tool in TOOLS
+        if tool["function"]["name"] in {"list_files", "read_file"}
+    ]
+
+
 SKIP_DIRS = {".git", "node_modules", ".venv", "__pycache__", "dist", "build"}
 CHECKS = {
     "python-tests": [sys.executable, "-m", "unittest", "discover", "-v"],
@@ -174,7 +189,11 @@ def run_check(root: Path, check: str) -> dict[str, Any]:
         return {"check": check, "error": "Check timed out after 120 seconds"}
 
 
-def execute_tool(root: Path, name: str, args: dict[str, Any]) -> dict[str, Any]:
+def execute_tool(root: Path, name: str, args: dict[str, Any], *, mode: str = "build") -> dict[str, Any]:
+    if mode not in {"plan", "review", "build"}:
+        return {"error": f"Unknown agent mode: {mode}"}
+    if mode != "build" and name in {"write_file", "run_check"}:
+        return {"error": f"Tool {name} is disabled in {mode} mode; no changes or commands were run."}
     try:
         if name == "list_files":
             return list_files(root, args.get("path", "."))
@@ -193,7 +212,10 @@ def execute_tool(root: Path, name: str, args: dict[str, Any]) -> dict[str, Any]:
 
 
 class Agent:
-    def __init__(self, api_key: str, model: str, base_url: str, workspace: Path):
+    def __init__(self, api_key: str, model: str, base_url: str, workspace: Path, mode: str = "build"):
+        if mode not in {"plan", "review", "build"}:
+            raise ValueError(f"Unknown agent mode: {mode}")
+        self.mode = mode
         self.api_key = api_key
         self.model = model
         self.base_url = base_url.rstrip("/")
@@ -204,7 +226,7 @@ class Agent:
         payload = {
             "model": self.model,
             "messages": self.messages,
-            "tools": TOOLS,
+            "tools": tools_for_mode(self.mode),
             "tool_choice": "auto",
             "temperature": 0.2,
         }
@@ -244,7 +266,7 @@ class Agent:
                 fn = call.get("function") or {}
                 try:
                     args = json.loads(fn.get("arguments") or "{}")
-                    result = execute_tool(self.workspace, fn.get("name", ""), args)
+                    result = execute_tool(self.workspace, fn.get("name", ""), args, mode=self.mode)
                 except (json.JSONDecodeError, TypeError) as exc:
                     result = {"error": f"Invalid tool arguments: {exc}"}
                 self.messages.append({
@@ -256,9 +278,15 @@ class Agent:
 
 
 def main() -> int:
-    workspace_arg = sys.argv[1] if len(sys.argv) > 1 else "."
+    parser = argparse.ArgumentParser(description="YangYang Agent for a local project workspace")
+    parser.add_argument("workspace", nargs="?", default=".", help="project directory (default: current directory)")
+    parser.add_argument(
+        "--mode", choices=("plan", "review", "build"), default="build",
+        help="plan/review are read-only; build enables confirmation-gated writes and allowlisted checks",
+    )
+    args = parser.parse_args()
     try:
-        root = resolve_workspace(workspace_arg)
+        root = resolve_workspace(args.workspace)
     except ValueError as exc:
         print(exc, file=sys.stderr)
         return 2
@@ -269,8 +297,8 @@ def main() -> int:
         return 2
     base = os.environ.get("OPENAI_BASE_URL", DEFAULT_BASE_URL)
     model = os.environ.get("OPENAI_MODEL", DEFAULT_MODEL)
-    agent = Agent(key, model, base, root)
-    print(f"YangYang Agent | model={model} | workspace={root}")
+    agent = Agent(key, model, base, root, mode=args.mode)
+    print(f"YangYang Agent | mode={args.mode} | model={model} | workspace={root}")
     print("종료: /exit | 도움: /help | 키는 화면에 입력하지 말고 환경변수로 설정하세요.")
     while True:
         try:
@@ -281,7 +309,7 @@ def main() -> int:
         if prompt == "/exit":
             break
         if prompt == "/help":
-            print("자유롭게 질문하세요. 파일 수정은 매번 확인이 필요하고, 실행 가능한 검사는 4개로 제한돼요.")
+            print("plan/review는 읽기 전용입니다. build에서만 파일 쓰기(YES 확인)와 허용된 검사 4개를 사용할 수 있어요.")
             continue
         if not prompt:
             continue
