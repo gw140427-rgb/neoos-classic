@@ -45,6 +45,37 @@ jobs:
       - name: Build web app
         run: npm run build
 
+
+  local-linux-panel:
+    name: Local Linux panel container smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build local panel image
+        run: docker build --file web/Dockerfile --tag neoos-web:ci .
+      - name: Start panel with bridge unavailable
+        run: |
+          docker run -d --name neoos-web-ci --read-only \
+            --tmpfs /tmp:rw,noexec,nosuid,size=32m \
+            --cap-drop ALL --security-opt no-new-privileges:true \
+            --memory 256m --cpus 0.50 --pids-limit 64 \
+            -e NEOOS_LINUX_BRIDGE_URL=http://127.0.0.1:1 \
+            -p 127.0.0.1:18080:8080 neoos-web:ci
+      - name: Verify UI and disconnected status
+        run: |
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:18080/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:18080/ | grep -q '<div id="root">'
+          curl --fail --silent http://127.0.0.1:18080/api/linux/health > /tmp/neoos-linux-health.json
+          grep -q '"connected":false' /tmp/neoos-linux-health.json
+          grep -q '"terminalEnabled":false' /tmp/neoos-linux-health.json
+      - name: Cleanup panel container
+        if: always()
+        run: docker rm -f neoos-web-ci || true
+
   linux-container:
     name: Debian container smoke test
     runs-on: ubuntu-latest
