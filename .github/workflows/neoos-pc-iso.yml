@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "os/**"
+      - "public/download/**"
       - ".github/workflows/neoos-pc-iso.yml"
   workflow_dispatch:
 
@@ -25,10 +26,20 @@ jobs:
             archlinux:latest \
             bash -lc 'bash os/build.sh'
 
-      - name: Upload ISO
+      - name: Generate SHA-256 checksum
+        run: |
+          shopt -s nullglob
+          files=(out/*.iso)
+          test "${#files[@]}" -gt 0
+          sha256sum "${files[@]}" > out/neoos-pc.sha256
+          cat out/neoos-pc.sha256
+
+      - name: Upload ISO and checksum
         uses: actions/upload-artifact@v4
         with:
           name: neoos-pc-iso
-          path: out/*.iso
+          path: |
+            out/*.iso
+            out/*.sha256
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
