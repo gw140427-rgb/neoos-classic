@@ -22,7 +22,7 @@ On an Arch Linux build host:
 
 The resulting ISO is written to `out/`.
 
-GitHub Actions also builds the ISO automatically when `os/**` changes.
+GitHub Actions builds the ISO when `os/**` changes. Successful builds on `main` publish a prerelease containing a direct `.iso` asset and `.sha256` checksum; non-main builds are downloadable ZIP artifacts for 30 days. The download page resolves the latest published build.
 
 ## Hardware
 
