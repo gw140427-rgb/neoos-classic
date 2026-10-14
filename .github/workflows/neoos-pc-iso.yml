@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -25,10 +25,30 @@ jobs:
             archlinux:latest \
             bash -lc 'bash os/build.sh'
 
-      - name: Upload ISO
+      - name: Generate SHA-256 checksum
+        run: |
+          shopt -s nullglob
+          files=(out/*.iso)
+          test "${#files[@]}" -gt 0
+          sha256sum "${files[@]}" > out/neoos-pc.sha256
+          cat out/neoos-pc.sha256
+
+      - name: Upload ISO and checksum artifact
         uses: actions/upload-artifact@v4
         with:
           name: neoos-pc-iso
-          path: out/*.iso
+          path: |
+            out/*.iso
+            out/*.sha256
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
+
+      - name: Publish direct ISO download for main branch
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "neoos-pc-${GITHUB_RUN_ID}" out/*.iso out/*.sha256 \
+            --title "NeoOS PC ISO build #${GITHUB_RUN_NUMBER}" \
+            --notes "Automated experimental PC ISO build from commit ${GITHUB_SHA}. Verify the accompanying SHA-256 checksum and test in a virtual machine before installing." \
+            --prerelease

@@ -21,16 +21,76 @@
       <div class="eyebrow">Open project · Experimental builds</div>
       <h1>NeoOS<br>Downloads</h1>
       <p>Find the PC live ISO, review build information, and follow the installation notes. NeoOS PC Edition is an experimental x86-64 Linux live-image project—not an Android image or a finished general-purpose distribution.</p>
-      <div class="actions"><a class="btn" href="https://github.com/gw140427-rgb/neoos/releases">Browse releases</a><a class="btn secondary" href="https://github.com/gw140427-rgb/neoos/actions/workflows/neoos-pc-iso.yml">ISO build history</a></div>
+      <div class="actions"><a class="btn" id="latest-iso-download" href="https://github.com/gw140427-rgb/neoos/actions/workflows/neoos-pc-iso.yml" aria-describedby="download-status">Find latest ISO build</a><a class="btn secondary" href="https://github.com/gw140427-rgb/neoos/actions/workflows/neoos-pc-iso.yml">ISO build history</a></div>
     </section>
-    <div class="notice"><strong>Before downloading:</strong> the latest verified release is not yet published here. Previous ISO artifacts were produced by GitHub Actions, but an artifact from an older commit is not automatically the latest stable release. Check the commit and build status before using any image.</div>
+    <div class="notice" id="download-status" role="status" aria-live="polite"><strong>Checking the latest PC ISO build…</strong> This page will show a real downloadable artifact when GitHub Actions has a successful build on the main branch.</div>
     <section class="grid" aria-label="Download options">
-      <article class="card"><span class="tag">PC · x86-64</span><h2>NeoOS PC Edition</h2><p>Experimental Archiso-based live image with Linux and KDE Plasma. Intended for testing on compatible PCs and virtual machines.</p><div class="actions"><a class="btn" href="https://github.com/gw140427-rgb/neoos/releases">Get a published release</a><a class="btn secondary" href="https://github.com/gw140427-rgb/neoos/actions/workflows/neoos-pc-iso.yml">View build artifacts</a></div></article>
+      <article class="card"><span class="tag">PC · x86-64</span><h2>NeoOS PC Edition</h2><p>Experimental Archiso-based live image with Linux and KDE Plasma. Intended for testing on compatible PCs and virtual machines.</p><div class="actions"><a class="btn" id="pc-iso-download" href="https://github.com/gw140427-rgb/neoos/actions/workflows/neoos-pc-iso.yml">Download latest ISO package (.zip)</a><a class="btn secondary" href="https://github.com/gw140427-rgb/neoos/actions/workflows/neoos-pc-iso.yml">View build artifacts</a></div><p class="muted" id="iso-build-details">A published build will offer the ISO file directly, plus a SHA-256 checksum. If no release exists yet, the page falls back to a downloadable build artifact ZIP.</p><p><a id="iso-checksum-download" href="https://github.com/gw140427-rgb/neoos/actions/workflows/neoos-pc-iso.yml">Download SHA-256 checksum</a></p></article>
       <article class="card"><span class="tag">Android · Guide</span><h2>Podroid / Debian</h2><p>For Android users, use the separate Podroid and Debian container instructions. The PC ISO cannot be installed on a Galaxy phone.</p><div class="actions"><a class="btn secondary" href="https://github.com/gw140427-rgb/neoos/tree/main/linux">Linux container files</a><a class="btn secondary" href="https://github.com/gw140427-rgb/neoos">Project README</a></div></article>
     </section>
     <section class="section"><h2>Safe install checklist</h2><div class="steps"><div class="step"><strong>01 · Read the notes</strong><span class="muted">Review system requirements and known limitations before booting.</span></div><div class="step"><strong>02 · Verify the file</strong><span class="muted">Use the SHA-256 checksum published with the exact release. If none is published, do not assume the file is verified.</span></div><div class="step"><strong>03 · Test first</strong><span class="muted">Boot in a virtual machine first. Do not overwrite a disk or phone boot partition during an experiment.</span></div></div></section>
     <section class="section"><h2>What this project is—and isn't</h2><p class="muted">NeoOS currently contains a browser demo, a Podroid/Docker Debian container prototype, utility scripts, and an experimental PC live ISO. These are separate tracks; this page does not imply they are one integrated operating system. Release links, checksums, and compatibility claims should be added only after each build is tested.</p><p><a href="https://github.com/gw140427-rgb/neoos/blob/main/os/README.md">PC ISO build guide</a> · <a href="https://github.com/gw140427-rgb/neoos/blob/main/docs/PROJECT_SCOPE.md">Scope and verification notes</a> · <a href="https://github.com/gw140427-rgb/neoos/issues">Report a problem</a></p></section>
   </main>
   <footer class="wrap foot">NeoOS is an experimental community project. No warranty is provided. <a href="https://github.com/gw140427-rgb/neoos">View source on GitHub</a>.</footer>
+  <script>
+    (async function () {
+      const repo = "gw140427-rgb/neoos";
+      const workflow = "neoos-pc-iso.yml";
+      const status = document.getElementById("download-status");
+      const download = document.getElementById("pc-iso-download");
+      const heroDownload = document.getElementById("latest-iso-download");
+      const details = document.getElementById("iso-build-details");
+      const checksum = document.getElementById("iso-checksum-download");
+      const fallback = "https://github.com/" + repo + "/actions/workflows/" + workflow;
+      download.href = fallback;
+      heroDownload.href = fallback;
+      checksum.href = fallback;
+      try {
+        const releasesResponse = await fetch("https://api.github.com/repos/" + repo + "/releases?per_page=20", { headers: { "Accept": "application/vnd.github+json" } });
+        if (!releasesResponse.ok) throw new Error("GitHub releases lookup returned HTTP " + releasesResponse.status);
+        const releases = await releasesResponse.json();
+        const release = releases.find(item => item.prerelease && !item.draft && item.tag_name.startsWith("neoos-pc-") && item.assets.some(asset => asset.name.endsWith(".iso")));
+        if (release) {
+          const iso = release.assets.find(asset => asset.name.endsWith(".iso"));
+          const checksumAsset = release.assets.find(asset => asset.name.endsWith(".sha256"));
+          download.href = iso.browser_download_url;
+          heroDownload.href = iso.browser_download_url;
+          download.textContent = "Download ISO (.iso)";
+          heroDownload.textContent = "Download PC ISO (.iso)";
+          if (checksumAsset) checksum.href = checksumAsset.browser_download_url;
+          else checksum.hidden = true;
+          details.textContent = release.name + " · " + new Date(release.published_at).toLocaleString() + " · " + Math.round(iso.size / 1024 / 1024) + " MB. Direct ISO file; verify SHA-256 before booting.";
+          status.textContent = "Download ready: a published NeoOS PC ISO file was found.";
+          return;
+        }
+        const runsResponse = await fetch("https://api.github.com/repos/" + repo + "/actions/workflows/" + workflow + "/runs?branch=main&status=success&per_page=1", { headers: { "Accept": "application/vnd.github+json" } });
+        if (!runsResponse.ok) throw new Error("GitHub Actions run lookup returned HTTP " + runsResponse.status);
+        const runsData = await runsResponse.json();
+        const run = (runsData.workflow_runs || []).find(item => item.conclusion === "success" && item.head_branch === "main");
+        if (!run) throw new Error("No successful ISO build was found on main yet.");
+        const artifactsResponse = await fetch("https://api.github.com/repos/" + repo + "/actions/runs/" + run.id + "/artifacts", { headers: { "Accept": "application/vnd.github+json" } });
+        if (!artifactsResponse.ok) throw new Error("GitHub artifact lookup returned HTTP " + artifactsResponse.status);
+        const artifactsData = await artifactsResponse.json();
+        const artifact = (artifactsData.artifacts || []).find(item => item.name === "neoos-pc-iso" && !item.expired);
+        if (!artifact) throw new Error("No unexpired ISO artifact was found.");
+        const artifactUrl = "https://github.com/" + repo + "/actions/runs/" + run.id + "/artifacts/" + artifact.id;
+        download.href = artifactUrl;
+        heroDownload.href = artifactUrl;
+        download.textContent = "Download ISO package (.zip)";
+        heroDownload.textContent = "Download ISO package (.zip)";
+        checksum.hidden = true;
+        details.textContent = "Build #" + run.run_number + " · commit " + run.head_sha.slice(0, 7) + " · " + new Date(run.updated_at || run.created_at).toLocaleString() + " · ZIP containing the ISO and checksum.";
+        status.textContent = "Download ready: a successful build artifact ZIP was found. Extract it to get the ISO file.";
+      } catch (error) {
+        status.textContent = "Download not ready yet: " + String(error.message || error) + " Open ISO build history to inspect completed builds. This page will not pretend a missing artifact exists.";
+        details.textContent = "No direct ISO file is currently verified by this page. Check build history and artifact status.";
+        download.href = fallback;
+        heroDownload.href = fallback;
+        checksum.href = fallback;
+        download.textContent = "Open ISO build history";
+        heroDownload.textContent = "Find latest ISO build";
+      }
+    })();
+  </script>
 </body>
 </html>
