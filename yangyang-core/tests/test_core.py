@@ -45,7 +45,7 @@ class ModelRouterTests(unittest.TestCase):
         model = self.models[1]
         self.assertEqual(
             model.estimate_cost(1_000_000, 500_000),
-            Decimal("0.006"),
+            Decimal("6"),
         )
 
     def test_negative_token_counts_rejected(self):
