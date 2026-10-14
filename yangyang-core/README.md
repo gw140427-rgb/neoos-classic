@@ -8,30 +8,33 @@ This folder starts the native Python core for NeoOS PC Edition. It is deliberate
 - Explicit free-first model selection; paid models are excluded unless explicitly enabled.
 - Cost estimation and a spending guard.
 - An OpenAI-compatible chat adapter using Python's standard library.
-- Tests use fake responses; they do not require API keys or contact any model service.
+- A loopback-only HTTP bridge exposing `/health`, `/v1/models`, and `/v1/chat/completions`.
+- Automated tests use fake providers; they do not require API keys or contact a real model service.
 
-## Use the provider adapter
+## Run with a local inference server
 
-The adapter sends a request only when `chat()` is called. It expects an API compatible with `POST /v1/chat/completions`. Local inference servers may offer this endpoint, but their model names and compatibility must be checked on the server.
+Start a local model server that implements `POST /v1/chat/completions`, then configure the model name it actually serves:
 
-```python
-from providers import OpenAICompatibleProvider
-
-provider = OpenAICompatibleProvider(
-    "http://127.0.0.1:11434",
-    # Optional for servers that require it. Do not hard-code secrets.
-    api_key=None,
-)
-result = provider.chat(
-    model="YOUR_LOCAL_MODEL_NAME",
-    messages=[{"role": "user", "content": "Hello"}],
-)
-print(result.text)
+```sh
+export YANGYANG_PROVIDER_URL=http://127.0.0.1:11434
+export YANGYANG_MODEL=YOUR_LOCAL_MODEL_NAME
+python3 yangyang-core/server.py
 ```
 
-For a remote paid provider, load credentials from a secret store or environment variable and run the budget authorization check before making the request. The adapter does not automatically select a provider, track spending persistently, or bypass free-tier limits.
+The bridge prints a loopback URL and port. The port is selected dynamically for this first experimental version. The server binds to `127.0.0.1` only, does not enable browser CORS, accepts only the configured model, and provides no shell/command endpoint. A local server's model name and API compatibility must be verified separately.
 
-## Quick check
+## Remote or paid compatible providers
+
+Set `YANGYANG_PROVIDER_URL` to the provider's compatible API base URL and `YANGYANG_API_KEY` through a local environment/secret mechanism. Never put API keys in source control. For a paid provider, set all of the following deliberately:
+
+- `YANGYANG_PROVIDER_PAID=1`
+- `YANGYANG_ALLOW_PAID=1`
+- `YANGYANG_BUDGET_USD` to a non-negative request budget
+- `YANGYANG_INPUT_USD_PER_MILLION` and `YANGYANG_OUTPUT_USD_PER_MILLION` to the provider's current prices, both non-zero
+
+The bridge rejects paid use without explicit opt-in and price configuration. Its token estimate is approximate and provider-side billing may differ; this is a preflight guard, **not a guaranteed hard billing cap**. Re-check provider pricing and set a conservative budget before enabling paid access. The current budget ledger is in-memory and resets when the bridge restarts.
+
+## Tests
 
 From the repository root:
 
@@ -39,8 +42,8 @@ From the repository root:
 python3 -m unittest discover -s yangyang-core/tests -v
 ```
 
-Python 3.10+ is recommended. Keep credentials in environment variables or a local secret store; never commit them.
+Tests use fake responses/providers and do not contact external services. Python 3.10+ is recommended.
 
-## Status
+## Status and limits
 
-This is an experimental core, not a trained YangYang foundation model and not yet wired into the PC desktop UI. A compatible API adapter is not proof that a model is installed or running. Provider availability, live credentials, model inference, desktop integration, and PC ISO boot remain separate validation steps.
+This is an experimental core, not a trained YangYang foundation model and not yet wired into the PC desktop UI. The bridge can connect to an already-running compatible model server; it does not install or launch model weights. Provider availability, live credentials, persistent budget accounting, desktop integration, and PC ISO boot remain separate validation steps.
