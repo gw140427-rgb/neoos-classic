@@ -426,7 +426,7 @@ function AppContent({
     );
   }
 
-  if (id === "terminal") return <Terminal files={files} setFiles={setFiles} />;
+  if (id === "terminal") return <Terminal />;
 
   return (
     <div className="about">
@@ -448,91 +448,89 @@ function AppContent({
   );
 }
 
-function Terminal({ files, setFiles }) {
+function Terminal() {
   const [output, setOutput] = useState([
-    "NeoOS Lab Terminal Demo",
-    "Browser simulation only. Type help to begin.",
+    "NeoOS Local Linux Terminal",
+    "Linux 연결 상태를 확인하는 중...",
   ]);
   const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [linuxStatus, setLinuxStatus] = useState({
+    checked: false, connected: false, terminalEnabled: false, message: "연결 확인 중",
+  });
 
-  const runCommand = (command) => {
-    const [program, ...args] = command.trim().split(/\s+/);
-    if (!program) return;
-
-    let result = "";
-    switch (program) {
-      case "help":
-        result = "help  ls  cat  touch  rm  clear  neofetch  status  date";
-        break;
-      case "ls":
-        result = Object.keys(files).sort().join("  ");
-        break;
-      case "cat":
-        result = files[args[0]] ?? "파일 없음";
-        break;
-      case "touch":
-        if (args[0]) {
-          setFiles((current) => ({ ...current, [args[0]]: current[args[0]] ?? "" }));
-          result = `${args[0]} created in browser demo`;
-        } else {
-          result = "usage: touch FILE";
-        }
-        break;
-      case "rm":
-        if (args[0]) {
-          setFiles((current) => {
-            const next = { ...current };
-            delete next[args[0]];
-            return next;
-          });
-          result = `${args[0]} removed from browser demo`;
-        } else {
-          result = "usage: rm FILE";
-        }
-        break;
-      case "neofetch":
-        result = "NeoOS Lab\nRuntime: Browser\nStorage: localStorage\nShell: simulated";
-        break;
-      case "status":
-        result = "BROWSER DEMO ONLINE\nLOCAL STORAGE: best effort\nREAL LINUX: not connected";
-        break;
-      case "date":
-        result = new Date().toLocaleString("ko-KR");
-        break;
-      case "clear":
-        setOutput([]);
-        return;
-      default:
-        result = `neo-shell: command not found: ${program}`;
+  const checkLinux = async () => {
+    try {
+      const response = await fetch("/api/linux/health", { cache: "no-store" });
+      const data = await response.json();
+      setLinuxStatus({
+        checked: true,
+        connected: response.ok && data.connected === true,
+        terminalEnabled: data.terminalEnabled === true,
+        message: data.message || "Linux 연결 상태 확인 완료",
+      });
+    } catch {
+      setLinuxStatus({
+        checked: true, connected: false, terminalEnabled: false,
+        message: "로컬 Linux 패널에서 열어 주세요",
+      });
     }
+  };
 
-    setOutput((current) => [...current, `neo@demo:~$ ${command}`, result]);
+  useEffect(() => { checkLinux(); }, []);
+
+  const runCommand = async (rawCommand) => {
+    const command = rawCommand.trim();
+    if (!command || busy) return;
+    if (command === "clear") { setOutput([]); return; }
+    if (command === "help") {
+      setOutput((current) => [...current, "neo@linux:~$ help", "실제 Debian Bash 명령을 입력하세요. 예: pwd, ls -la, cat /etc/os-release, uname -a"]);
+      return;
+    }
+    if (!linuxStatus.terminalEnabled) {
+      setOutput((current) => [...current, `neo@linux:~$ ${command}`,
+        "실제 Linux 터미널이 아직 연결되지 않았습니다.",
+        "Podroid/Docker에서 NeoOS를 실행하고 .env에 NEOOS_BRIDGE_TOKEN을 설정한 뒤 localhost:8080으로 접속하세요."]);
+      return;
+    }
+    setBusy(true);
+    setOutput((current) => [...current, `neo@linux:~$ ${command}`]);
+    try {
+      const response = await fetch("/api/linux/exec", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ command }),
+      });
+      const data = await response.json();
+      if (!response.ok || data.ok !== true) throw new Error(data.error || `HTTP ${response.status}`);
+      setOutput((current) => [...current, data.output || "(출력 없음)"]);
+    } catch (error) {
+      setOutput((current) => [...current, `실행 오류: ${error.message || "Linux 서비스에 연결할 수 없습니다"}`]);
+      await checkLinux();
+    } finally { setBusy(false); }
   };
 
   return (
     <div className="terminal">
       <div className="term-notice">
-        데모 터미널: 명령은 브라우저 안에서만 시뮬레이션되며 실제 Linux 셸에서 실행되지 않습니다.
+        {linuxStatus.terminalEnabled
+          ? "실제 Debian Bash에 연결됨 · 제한된 neoos 컨테이너 사용자로 실행됩니다."
+          : "실제 Linux 연결이 필요한 터미널입니다. 정적 웹 데모에서는 명령을 실행하지 않습니다."}
+        <button className="term-retry" onClick={checkLinux}>연결 확인</button>
       </div>
-      <div className="term-out">
-        {output.map((line, index) => (
-          <div key={index}>{line}</div>
-        ))}
+      <div className="term-status">
+        <span className={linuxStatus.terminalEnabled ? "status-dot online" : "status-dot"} />
+        {linuxStatus.message}
       </div>
+      <div className="term-out">{output.map((line, index) => <div key={index}>{line}</div>)}</div>
       <div className="term-input">
-        <span>neo@demo:~$</span>
-        <input
-          autoFocus
-          value={input}
+        <span>neo@linux:~$</span>
+        <input autoFocus value={input} disabled={busy}
           onChange={(event) => setInput(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              runCommand(input);
-              setInput("");
-            }
+            if (event.key === "Enter") { const command = input; setInput(""); runCommand(command); }
           }}
-          aria-label="데모 터미널 명령"
-        />
+          aria-label="실제 Linux 터미널 명령" placeholder={busy ? "실행 중..." : "Linux 명령어 입력"} />
       </div>
     </div>
   );

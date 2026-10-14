@@ -47,6 +47,37 @@ jobs:
       - name: Build web app
         run: npm run build
 
+
+  local-linux-panel:
+    name: Local Linux panel container smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build local panel image
+        run: docker build --file web/Dockerfile --tag neoos-web:ci .
+      - name: Start panel with bridge unavailable
+        run: |
+          docker run -d --name neoos-web-ci --read-only \
+            --tmpfs /tmp:rw,noexec,nosuid,size=32m \
+            --cap-drop ALL --security-opt no-new-privileges:true \
+            --memory 256m --cpus 0.50 --pids-limit 64 \
+            -e NEOOS_LINUX_BRIDGE_URL=http://127.0.0.1:1 \
+            -p 127.0.0.1:18080:8080 neoos-web:ci
+      - name: Verify UI and disconnected status
+        run: |
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:18080/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:18080/ | grep -q '<div id="root">'
+          curl --fail --silent http://127.0.0.1:18080/api/linux/health > /tmp/neoos-linux-health.json
+          grep -q '"connected":false' /tmp/neoos-linux-health.json
+          grep -q '"terminalEnabled":false' /tmp/neoos-linux-health.json
+      - name: Cleanup panel container
+        if: always()
+        run: docker rm -f neoos-web-ci || true
+
   linux-container:
     name: Debian container smoke test
     runs-on: ubuntu-latest
@@ -118,3 +149,44 @@ jobs:
       - name: Cleanup test container
         if: always()
         run: docker rm -f neoos-linux-ci neoos-linux-token-ci || true
+
+  userland-integration:
+    name: UserLAnd no-Docker integration smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate launcher and build the UI
+        run: |
+          sh -n userland/install.sh
+          sh -n userland/start.sh
+          python -m py_compile linux/bridge.py
+          npm install --no-audit --no-fund
+          npx vite build --outDir web/dist
+      - name: Start loopback-only bridge and panel
+        env:
+          TEST_TOKEN: neoos-userland-ci-token-0123456789-abcdefghijklmnopqrstuvwxyz
+        run: |
+          HOST=127.0.0.1 PORT=18081 NEOOS_BRIDGE_TOKEN="$TEST_TOKEN" NEOOS_LINUX_HOME="$HOME" python3 linux/bridge.py &
+          BRIDGE_PID=$!
+          HOST=127.0.0.1 PORT=18080 NEOOS_BRIDGE_TOKEN="$TEST_TOKEN" NEOOS_LINUX_BRIDGE_URL=http://127.0.0.1:18081 node web/server.mjs &
+          WEB_PID=$!
+          trap 'kill "$WEB_PID" "$BRIDGE_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:18080/api/linux/health >/tmp/userland-health.json; then break; fi
+            sleep 1
+          done
+          grep -q '"connected":true' /tmp/userland-health.json
+          grep -q '"terminalEnabled":true' /tmp/userland-health.json
+          curl --fail --silent -X POST \
+            -H 'Origin: http://127.0.0.1:18080' \
+            -H 'Content-Type: application/json' \
+            -d '{"command":"printf userland-bridge-ok"}' \
+            http://127.0.0.1:18080/api/linux/exec >/tmp/userland-exec.json
+          grep -q 'userland-bridge-ok' /tmp/userland-exec.json
