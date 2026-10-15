@@ -57,6 +57,32 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(captured["headers"]["Authorization"], "Bearer test-secret")
         self.assertEqual(captured["body"]["messages"][0]["content"], "Hello")
 
+    def test_custom_chat_path_supports_provider_specific_endpoint(self):
+        captured = {}
+
+        def opener(request, timeout):
+            captured["url"] = request.full_url
+            return FakeResponse({
+                "choices": [{"message": {"role": "assistant", "content": "ok"}}]
+            })
+
+        provider = OpenAICompatibleProvider(
+            "https://example.test/v1beta/openai",
+            chat_path="/chat/completions",
+            opener=opener,
+        )
+        provider.chat(model="test-model", messages=[{"role": "user", "content": "hi"}])
+        self.assertEqual(
+            captured["url"],
+            "https://example.test/v1beta/openai/chat/completions",
+        )
+
+    def test_rejects_unsafe_chat_path(self):
+        with self.assertRaises(ValueError):
+            OpenAICompatibleProvider("https://example.test", chat_path="https://evil.test/path")
+        with self.assertRaises(ValueError):
+            OpenAICompatibleProvider("https://example.test", chat_path="/../secret")
+
     def test_rejects_non_http_url(self):
         with self.assertRaises(ValueError):
             OpenAICompatibleProvider("file:///tmp/model")
