@@ -17,7 +17,7 @@ fi
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
-apt-get install -y --no-install-recommends live-build debootstrap xorriso squashfs-tools grub-pc-bin grub-efi-amd64-bin mtools dosfstools ca-certificates curl
+apt-get install -y --no-install-recommends cpio live-build debootstrap xorriso squashfs-tools grub-pc-bin grub-efi-amd64-bin mtools dosfstools ca-certificates curl
 
 BUILD_DIR="$(mktemp -d "${TMPDIR:-/tmp}/neoos-live-build.XXXXXX")"
 OUT="$ROOT/out"
