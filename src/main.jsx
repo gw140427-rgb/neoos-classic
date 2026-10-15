@@ -49,6 +49,7 @@ function App() {
   const [windows, setWindows] = useState([]);
   const [active, setActive] = useState(null);
   const [boot, setBoot] = useState(true);
+  const [now, setNow] = useState(() => new Date());
   const [dark, setDark] = useState(() => readStoredString("neoos-dark", "true") !== "false");
   const [wall, setWall] = useState(() => readStoredString("neoos-wall", "aurora"));
   const [files, setFiles] = useState(readStoredFiles);
@@ -61,6 +62,11 @@ function App() {
   useEffect(() => {
     const timer = setTimeout(() => setBoot(false), 500);
     return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -97,8 +103,11 @@ function App() {
   };
 
   const closeWindow = (id) => {
-    setWindows((current) => current.filter((item) => item !== id));
-    setActive((current) => (current === id ? null : current));
+    const remaining = windows.filter((item) => item !== id);
+    setWindows(remaining);
+    setActive((current) =>
+      current === id ? (remaining[remaining.length - 1] ?? null) : current,
+    );
   };
 
   const toggleWindow = (id) => {
@@ -127,8 +136,6 @@ function App() {
       </div>
     );
   }
-
-  const now = new Date();
 
   return (
     <main className={`os ${dark ? "dark" : "light"} wall-${wall}`}>
@@ -185,6 +192,7 @@ function App() {
             app={APPS.find((app) => app.id === id)}
             index={index}
             active={active === id}
+            minimized={active === null}
             onFocus={() => setActive(id)}
             onClose={() => closeWindow(id)}
           >
@@ -260,12 +268,12 @@ function App() {
   );
 }
 
-function Window({ app, index, active, onFocus, onClose, children }) {
+function Window({ app, index, active, minimized, onFocus, onClose, children }) {
   if (!app) return null;
 
   return (
     <div
-      className={`window ${active ? "active" : ""}`}
+      className={`window ${active ? "active" : ""} ${minimized ? "minimized" : ""}`}
       style={{ zIndex: active ? 100 : 10 + index }}
       onMouseDown={onFocus}
     >
