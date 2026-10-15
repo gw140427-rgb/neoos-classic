@@ -9,6 +9,8 @@ This folder starts the native Python core for NeoOS PC Edition. It is deliberate
 - Cost estimation and a spending guard.
 - An OpenAI-compatible chat adapter using Python's standard library.
 - A loopback-only HTTP bridge exposing `/health`, `/v1/models`, and `/v1/chat/completions`.
+- A native Tk desktop chat app with provider selection, model presets/custom IDs, configurable API base URL, and ephemeral API-key entry.
+- Provider presets for Local Ollama, OpenRouter, Google Gemini, Groq, DeepSeek, Qwen/Alibaba Cloud, Z.ai/GLM, Mistral AI, and Hugging Face.
 - Automated tests use fake providers; they do not require API keys or contact a real model service.
 
 ## Run with a local inference server
@@ -43,6 +45,10 @@ python3 -m unittest discover -s yangyang-core/tests -v
 ```
 
 Tests use fake responses/providers and do not contact external services. Python 3.10+ is recommended.
+
+## Native desktop app
+
+Run `python3 yangyang-core/desktop.py` on a desktop environment with Tk installed, or launch `yangyang-ai` from the NeoOS PC ISO. Provider and model selections are session-only; API keys are not written to disk. Cloud calls require an explicit session checkbox because prices and free quotas change. The app supports OpenAI-compatible chat-completion APIs; verify the provider's current endpoint and model ID. Local Ollama must already be installed, running, and have a model downloaded.
 
 ## Status and limits
 
