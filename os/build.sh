@@ -31,7 +31,7 @@ git
 curl
 wget
 python
-python-tkinter
+tk
 PACKAGES
 mkdir -p "$PROFILE/airootfs/usr/local/bin" "$PROFILE/airootfs/usr/local/lib/yangyang-core" "$PROFILE/airootfs/usr/share/applications"
 cp "$ROOT/yangyang-core/providers.py" "$PROFILE/airootfs/usr/local/lib/yangyang-core/providers.py"
