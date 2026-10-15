@@ -53,6 +53,7 @@ PROVIDERS = {
     },
     "Z.ai / GLM": {
         "base_url": "https://api.z.ai/api/paas/v4",
+        "chat_path": "/chat/completions",
         "models": ["glm-4.5", "glm-4.5-air", "glm-4.5-flash"],
         "key_required": True,
         "note": "Z.ai API 키와 계정에서 지원하는 모델 ID가 필요해요.",
@@ -204,7 +205,7 @@ class YangYangDesktop:
                 timeout_seconds=90,
                 chat_path=config.get("chat_path", "/v1/chat/completions"),
             )
-            result = provider.chat(model=model, messages=self.messages[1:], max_tokens=1024)
+            result = provider.chat(model=model, messages=list(self.messages), max_tokens=1024)
             self.root.after(0, self._success, name, model, result.text)
         except (ProviderError, ValueError) as exc:
             self.root.after(0, self._failure, str(exc))
