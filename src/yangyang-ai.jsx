@@ -3,28 +3,60 @@ import "./yangyang-ai.css";
 
 const PROVIDERS = {
   gemini: {
-    label: "Gemini",
-    placeholder: "Gemini API key",
+    label: "Google Gemini",
+    placeholder: "Google AI Studio API key",
     model: "gemini-2.5-flash",
-    help: "Google AI Studio에서 무료 API 키를 발급할 수 있어요.",
+    models: ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"],
+    help: "Google AI Studio에서 키를 발급할 수 있어요. 모델 제공 여부와 무료 한도는 계정에 따라 달라요.",
   },
   openrouter: {
-    label: "OpenRouter",
+    label: "OpenRouter (여러 회사)",
     placeholder: "OpenRouter API key",
     model: "openrouter/free",
-    help: "모델 칸에 openrouter/free를 사용하면 사용 가능한 무료 모델을 선택해요.",
+    models: ["openrouter/free"],
+    help: "openrouter/free는 사용 가능한 무료 모델을 라우팅해요. 다른 모델 ID도 직접 입력할 수 있어요.",
   },
   groq: {
     label: "Groq",
     placeholder: "Groq API key",
     model: "llama-3.3-70b-versatile",
-    help: "Groq 무료 한도와 사용 가능한 모델은 계정에 따라 달라질 수 있어요.",
+    models: ["llama-3.3-70b-versatile", "openai/gpt-oss-120b", "openai/gpt-oss-20b"],
+    help: "Groq에서 계정에 제공되는 모델과 무료 한도를 확인하세요.",
   },
   huggingface: {
     label: "Hugging Face",
     placeholder: "Hugging Face token",
     model: "Qwen/Qwen2.5-Coder-32B-Instruct",
-    help: "Inference Providers에서 사용 가능한 모델과 무료 한도를 확인하세요.",
+    models: ["Qwen/Qwen2.5-Coder-32B-Instruct", "meta-llama/Llama-3.3-70B-Instruct", "deepseek-ai/DeepSeek-R1"],
+    help: "Inference Providers에서 토큰 권한, 모델 지원 여부와 무료 한도를 확인하세요.",
+  },
+  deepseek: {
+    label: "DeepSeek",
+    placeholder: "DeepSeek API key",
+    model: "deepseek-chat",
+    models: ["deepseek-chat", "deepseek-reasoner"],
+    help: "DeepSeek API 키와 계정의 모델 이용 가능 여부가 필요해요.",
+  },
+  qwen: {
+    label: "Qwen / Alibaba Cloud",
+    placeholder: "Alibaba Cloud Model Studio API key",
+    model: "qwen-plus",
+    models: ["qwen-plus", "qwen-turbo", "qwen-max", "qwen-long"],
+    help: "국제 엔드포인트를 사용해요. 계정 지역과 Model Studio에서 지원되는 모델을 확인하세요.",
+  },
+  zai: {
+    label: "Z.ai / GLM",
+    placeholder: "Z.ai API key",
+    model: "glm-4.5",
+    models: ["glm-4.5", "glm-4.5-air", "glm-4.5-flash"],
+    help: "Z.ai 계정에서 모델 ID와 API 이용 가능 여부를 확인하세요.",
+  },
+  mistral: {
+    label: "Mistral AI",
+    placeholder: "Mistral API key",
+    model: "mistral-small-latest",
+    models: ["mistral-small-latest", "mistral-large-latest", "codestral-latest"],
+    help: "Mistral API 키가 필요해요. 모델 별칭과 사용 가능 여부는 제공자에서 확인하세요.",
   },
 };
 
@@ -108,6 +140,10 @@ export default function YangYangAI() {
       openrouter: "https://openrouter.ai/api/v1/chat/completions",
       groq: "https://api.groq.com/openai/v1/chat/completions",
       huggingface: "https://router.huggingface.co/v1/chat/completions",
+      deepseek: "https://api.deepseek.com/chat/completions",
+      qwen: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions",
+      zai: "https://api.z.ai/api/paas/v4/chat/completions",
+      mistral: "https://api.mistral.ai/v1/chat/completions",
     };
     const response = await fetch(endpoints[provider], {
       method: "POST",
@@ -161,9 +197,18 @@ export default function YangYangAI() {
           {Object.entries(PROVIDERS).map(([key, p]) => <option key={key} value={key}>{p.label}</option>)}
         </select>
       </label>
-      <label>모델 이름
-        <input value={model} onChange={e => setModel(e.target.value)} spellCheck="false" />
+      <label>모델 선택
+        <select
+          value={PROVIDERS[provider].models.includes(model) ? model : "__custom__"}
+          onChange={e => setModel(e.target.value === "__custom__" ? "" : e.target.value)}
+        >
+          {PROVIDERS[provider].models.map(id => <option key={id} value={id}>{id}</option>)}
+          <option value="__custom__">직접 모델 ID 입력…</option>
+        </select>
       </label>
+      {!PROVIDERS[provider].models.includes(model) && <label>사용자 지정 모델 ID
+        <input value={model} onChange={e => setModel(e.target.value)} spellCheck="false" placeholder="예: 제공자가 안내한 모델 ID" />
+      </label>}
       <label className="yyai-key">API 키 (화면에서만 입력)
         <input value={apiKey} onChange={e => setApiKey(e.target.value)} type="password" placeholder={PROVIDERS[provider].placeholder} autoComplete="off" />
       </label>
