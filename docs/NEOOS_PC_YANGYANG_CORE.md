@@ -35,7 +35,9 @@ The new `yangyang-core/` Python package provides dependency-free model metadata,
 - Test mocked responses and errors before live provider checks.
 
 ### M3 — Desktop integration
-- Add a YangYang AI panel to the PC desktop session.
+- [x] Add a first YangYang AI desktop chat app to the PC ISO and KDE application menu.
+- [ ] Verify live provider calls and boot the rebuilt ISO in a VM.
+- [ ] Replace the standalone window with a desktop panel if needed.
 - Show selected model, local/remote status, usage, estimated/actual cost when available, and budget state.
 - Keep browser UI and Linux system permissions separate.
 

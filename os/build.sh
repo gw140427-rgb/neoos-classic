@@ -31,8 +31,27 @@ git
 curl
 wget
 python
+python-tkinter
 PACKAGES
-mkdir -p "$PROFILE/airootfs/usr/local/bin"
+mkdir -p "$PROFILE/airootfs/usr/local/bin" "$PROFILE/airootfs/usr/local/lib/yangyang-core" "$PROFILE/airootfs/usr/share/applications"
+cp "$ROOT/yangyang-core/providers.py" "$PROFILE/airootfs/usr/local/lib/yangyang-core/providers.py"
+cp "$ROOT/yangyang-core/desktop.py" "$PROFILE/airootfs/usr/local/lib/yangyang-core/desktop.py"
+cat > "$PROFILE/airootfs/usr/local/bin/yangyang-ai" <<'LAUNCHER'
+#!/usr/bin/env bash
+exec /usr/bin/python /usr/local/lib/yangyang-core/desktop.py "$@"
+LAUNCHER
+chmod +x "$PROFILE/airootfs/usr/local/bin/yangyang-ai"
+cat > "$PROFILE/airootfs/usr/share/applications/yangyang-ai.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=YangYang AI
+GenericName=AI Chat
+Comment=Choose a model provider and chat with YangYang AI
+Exec=/usr/local/bin/yangyang-ai
+Icon=applications-internet
+Terminal=false
+Categories=Utility;Chat;
+DESKTOP
 cat > "$PROFILE/airootfs/usr/local/bin/neoos-hardware" <<'EOF'
 #!/usr/bin/env bash
 set -u
