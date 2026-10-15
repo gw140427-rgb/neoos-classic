@@ -2,10 +2,27 @@ name: NeoOS PC ISO
 
 on:
   push:
+    branches: [main]
     paths:
       - "os/**"
+      - "yangyang-core/**"
+      - ".github/workflows/neoos-pc-iso.yml"
+  pull_request:
+    paths:
+      - "os/**"
+      - "yangyang-core/**"
       - ".github/workflows/neoos-pc-iso.yml"
   workflow_dispatch:
+    inputs:
+      debian_version:
+        description: "Debian release for the NeoOS PC ISO"
+        required: true
+        type: choice
+        options:
+          - "12"
+          - "11"
+          - "10"
+        default: "12"
 
 permissions:
   contents: write
@@ -13,42 +30,39 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      DEBIAN_VERSION: ${{ inputs.debian_version || '12' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build NeoOS PC ISO
+      - name: Build NeoOS PC ISO (Debian ${{ inputs.debian_version || '12' }})
         run: |
+          mkdir -p out
           docker run --privileged --rm \
+            -e DEBIAN_VERSION="$DEBIAN_VERSION" \
             -v "$GITHUB_WORKSPACE:/src" \
             -w /src \
-            archlinux:latest \
+            debian:12 \
             bash -lc 'bash os/build.sh'
-
-      - name: Generate SHA-256 checksum
-        run: |
-          shopt -s nullglob
-          files=(out/*.iso)
-          test "${#files[@]}" -gt 0
-          sha256sum "${files[@]}" > out/neoos-pc.sha256
-          cat out/neoos-pc.sha256
 
       - name: Upload ISO and checksum artifact
         uses: actions/upload-artifact@v4
         with:
-          name: neoos-pc-iso
+          name: neoos-pc-debian${{ inputs.debian_version || '12' }}-iso
           path: |
-            out/*.iso
-            out/*.sha256
+            out/neoos-pc-debian*.iso
+            out/neoos-pc-debian*.sha256
           if-no-files-found: error
           retention-days: 30
 
       - name: Publish direct ISO download for main branch
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "neoos-pc-${GITHUB_RUN_ID}" out/*.iso out/*.sha256 \
-            --title "NeoOS PC ISO build #${GITHUB_RUN_NUMBER}" \
-            --notes "Automated experimental PC ISO build from commit ${GITHUB_SHA}. Verify the accompanying SHA-256 checksum and test in a virtual machine before installing." \
+          gh release create "neoos-pc-debian${DEBIAN_VERSION}-${GITHUB_RUN_ID}" out/neoos-pc-debian*.iso out/neoos-pc-debian*.sha256 \
+            --title "NeoOS PC Edition Debian ${DEBIAN_VERSION} build #${GITHUB_RUN_NUMBER}" \
+            --notes "Experimental NeoOS PC Edition built on Debian ${DEBIAN_VERSION}. Verify the SHA-256 checksum and test in a VM before installing." \
             --prerelease
