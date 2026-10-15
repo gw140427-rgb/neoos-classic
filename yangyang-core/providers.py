@@ -40,12 +40,16 @@ class OpenAICompatibleProvider:
         api_key: str | None = None,
         timeout_seconds: float = 30,
         opener: Callable[..., Any] | None = None,
+        chat_path: str = "/v1/chat/completions",
     ) -> None:
         if not base_url.startswith(("http://", "https://")):
             raise ValueError("base_url must use http:// or https://")
         if timeout_seconds <= 0:
             raise ValueError("timeout_seconds must be positive")
+        if not chat_path.startswith("/") or "://" in chat_path or ".." in chat_path:
+            raise ValueError("chat_path must be an absolute API path, not a URL")
         self.base_url = base_url.rstrip("/")
+        self.chat_path = chat_path
         self.api_key = api_key
         self.timeout_seconds = timeout_seconds
         self._opener = opener or urlopen
@@ -80,7 +84,7 @@ class OpenAICompatibleProvider:
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
         request = Request(
-            f"{self.base_url}/v1/chat/completions",
+            f"{self.base_url}{self.chat_path}",
             data=body,
             headers=headers,
             method="POST",
