@@ -4,9 +4,9 @@ set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DEBIAN_VERSION="${DEBIAN_VERSION:-12}"
 case "$DEBIAN_VERSION" in
-  10) CODENAME=buster; MIRROR=http://archive.debian.org/debian; SECURITY_MIRROR=http://archive.debian.org/debian-security ;;
-  11) CODENAME=bullseye; MIRROR=http://archive.debian.org/debian; SECURITY_MIRROR=http://archive.debian.org/debian-security ;;
-  12) CODENAME=bookworm; MIRROR=http://deb.debian.org/debian; SECURITY_MIRROR=http://security.debian.org/debian-security ;;
+  10) CODENAME=buster; MIRROR=http://archive.debian.org/debian; SECURITY_MIRROR=http://archive.debian.org/debian-security; ARCHIVE_AREAS="main contrib non-free" ;;
+  11) CODENAME=bullseye; MIRROR=http://archive.debian.org/debian; SECURITY_MIRROR=http://archive.debian.org/debian-security; ARCHIVE_AREAS="main contrib non-free" ;;
+  12) CODENAME=bookworm; MIRROR=http://deb.debian.org/debian; SECURITY_MIRROR=http://security.debian.org/debian-security; ARCHIVE_AREAS="main contrib non-free non-free-firmware" ;;
   *) echo "Unsupported DEBIAN_VERSION=$DEBIAN_VERSION (choose 10, 11, or 12)" >&2; exit 2 ;;
 esac
 
