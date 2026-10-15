@@ -30,7 +30,7 @@ lb config \
   --distribution "$CODENAME" \
   --architectures amd64 \
   --binary-images iso-hybrid \
-  --archive-areas "main contrib non-free" \
+  --archive-areas "$ARCHIVE_AREAS" \
   --mirror-bootstrap "$MIRROR" \
   --mirror-chroot "$MIRROR" \
   --mirror-chroot-security "$SECURITY_MIRROR" \
@@ -58,6 +58,9 @@ network-manager
 sudo
 python3
 python3-tk
+fonts-noto-cjk
+fonts-noto-core
+locales
 live-boot
 live-config
 live-config-systemd
