@@ -1,0 +1,30 @@
+name: NeoOS PC LFS preflight
+
+on:
+  push:
+    branches:
+      - "feat/neoos-pc-lfs-*"
+    paths:
+      - "os-lfs/**"
+      - ".github/workflows/neoos-pc-lfs-preflight.yml"
+  pull_request:
+    paths:
+      - "os-lfs/**"
+      - ".github/workflows/neoos-pc-lfs-preflight.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  read-only-preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Check shell syntax
+        run: bash -n os-lfs/scripts/preflight.sh
+      - name: Run read-only preflight
+        run: bash os-lfs/scripts/preflight.sh
+      - name: Ensure the preflight did not change tracked files
+        run: git diff --exit-code
