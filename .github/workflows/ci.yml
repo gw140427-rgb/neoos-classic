@@ -33,6 +33,18 @@ jobs:
       - name: Run YangYang AI Core unit tests
         run: python -m unittest discover -s yangyang-core/tests -v
 
+  agent-tests:
+    name: YangYang Agent safety tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run agent tool safety tests
+        run: python -m unittest discover -s agent -v
+
   web-build:
     name: Web app build
     runs-on: ubuntu-latest
