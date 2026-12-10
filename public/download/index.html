@@ -1,96 +1,27 @@
 <!doctype html>
-<html lang="en">
+<html lang="ko">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1020">
-  <meta name="description" content="Download NeoOS experimental PC ISO, explore releases, and read installation and verification notes.">
-  <title>NeoOS Downloads</title>
-  <style>
-    :root{color-scheme:dark;--bg:#080c17;--panel:#111a2c;--line:#273650;--text:#edf3ff;--muted:#a5b4ce;--accent:#9ee7d7;--accent2:#b9c7ff}
-    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% 0%,#17284a 0,transparent 45%),var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-    a{color:inherit} .wrap{width:min(100% - 32px,1000px);margin:auto}.nav{display:flex;justify-content:space-between;align-items:center;padding:24px 0;border-bottom:1px solid var(--line);gap:16px}.brand{font-weight:800;letter-spacing:.04em}.nav a{color:var(--muted);text-decoration:none;font-size:.92rem}
-    .hero{padding:64px 0 38px}.eyebrow{color:var(--accent);font-weight:700;text-transform:uppercase;letter-spacing:.16em;font-size:.78rem}.hero h1{font-size:clamp(2.5rem,8vw,5rem);line-height:1.02;letter-spacing:-.055em;margin:14px 0}.hero p{max-width:680px;color:var(--muted);font-size:1.12rem}
-    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin:24px 0}.card{background:linear-gradient(145deg,#141f34,var(--panel));border:1px solid var(--line);border-radius:18px;padding:24px}.tag{display:inline-block;border:1px solid #53657f;border-radius:999px;padding:3px 10px;color:var(--accent2);font-size:.78rem;font-weight:700}.card h2{margin:12px 0 6px;font-size:1.35rem}.card p,.muted{color:var(--muted)}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border-radius:10px;padding:11px 15px;font-weight:750;background:var(--accent);color:#071411}.btn.secondary{background:transparent;border:1px solid #53657f;color:var(--text)}.notice{border-left:3px solid #e9c779;padding:14px 17px;background:#211d16;border-radius:0 10px 10px 0;color:#f3e7c9;margin:22px 0}.section{padding:16px 0 34px}.section h2{font-size:1.5rem}.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}.step{padding:16px;border:1px solid var(--line);border-radius:12px}.step strong{display:block;margin-bottom:5px}.foot{border-top:1px solid var(--line);padding:25px 0 40px;color:var(--muted);font-size:.9rem}.foot a{color:var(--accent2)}code{overflow-wrap:anywhere}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090d18">
+<meta name="description" content="NeoOS PC Edition 실험판 다운로드 및 빌드 상태">
+<title>NeoOS PC Edition — 다운로드 센터</title>
+<style>
+:root{color-scheme:dark;--bg:#090d18;--line:#263449;--text:#f4f7fb;--muted:#a7b4c8;--cyan:#69e2dc;--blue:#7ea6ff}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#17304b 0,transparent 42%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6}a{color:inherit}.wrap{width:min(1000px,calc(100% - 32px));margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:24px 0;border-bottom:1px solid #ffffff14}.brand{font-weight:800;letter-spacing:.06em}.brand span{color:var(--cyan)}.tag{font-size:12px;color:var(--cyan);border:1px solid #69e2dc55;border-radius:99px;padding:5px 10px}.hero{padding:58px 0 32px}.eyebrow{color:var(--cyan);font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}.hero h1{font-size:clamp(36px,7vw,62px);line-height:1.06;letter-spacing:-.04em;margin:14px 0}.hero p{color:var(--muted);max-width:700px}.actions{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0}.btn{display:inline-flex;justify-content:center;align-items:center;padding:12px 16px;border-radius:11px;text-decoration:none;font-weight:750;border:1px solid var(--line);background:#121c2d}.btn.primary{background:var(--cyan);color:#06202a;border-color:var(--cyan)}.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px;margin:18px 0 56px}.card{background:linear-gradient(145deg,#141e2e,#0e1522);border:1px solid var(--line);border-radius:18px;padding:22px}.card h2{margin:0 0 10px;font-size:20px}.muted{color:var(--muted)}.notice{border-left:3px solid var(--blue);padding:12px 14px;background:#7ea6ff0d;color:var(--muted);border-radius:0 10px 10px 0;font-size:14px}.status{display:inline-block;color:#ffdf8a;background:#ffdf8a12;border:1px solid #ffdf8a35;padding:5px 9px;border-radius:99px;font-size:12px;font-weight:800}ul{padding-left:20px;color:var(--muted)}li{margin:7px 0}.foot{border-top:1px solid #ffffff14;padding:22px 0 34px;color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}.foot a{color:var(--cyan)}@media(max-width:700px){.grid{grid-template-columns:1fr}.hero{padding-top:42px}.card{padding:18px}.top{align-items:flex-start}}
+</style>
 </head>
-<body>
-  <header class="wrap nav"><a class="brand" href="../">NEOOS <span class="muted">/ DOWNLOADS</span></a><nav><a href="https://github.com/gw140427-rgb/neoos">Source code</a></nav></header>
-  <main class="wrap">
-    <section class="hero">
-      <div class="eyebrow">Open project · Experimental builds</div>
-      <h1>NeoOS<br>Downloads</h1>
-      <p>Find the PC live ISO, review build information, and follow the installation notes. NeoOS PC Edition is an experimental x86-64 Linux live-image project—not an Android image or a finished general-purpose distribution.</p>
-      <div class="actions"><a class="btn" id="latest-iso-download" href="https://github.com/gw140427-rgb/neoos/actions/workflows/neoos-pc-iso.yml" aria-describedby="download-status">Find latest ISO build</a><a class="btn secondary" href="https://github.com/gw140427-rgb/neoos/actions/workflows/neoos-pc-iso.yml">ISO build history</a></div>
-    </section>
-    <div class="notice" id="download-status" role="status" aria-live="polite"><strong>Checking the latest PC ISO build…</strong> This page will show a real downloadable artifact when GitHub Actions has a successful build on the main branch.</div>
-    <section class="grid" aria-label="Download options">
-      <article class="card"><span class="tag">PC · x86-64</span><h2>NeoOS PC Edition</h2><p>Experimental Archiso-based live image with Linux and KDE Plasma. Intended for testing on compatible PCs and virtual machines.</p><div class="actions"><a class="btn" id="pc-iso-download" href="https://github.com/gw140427-rgb/neoos/actions/workflows/neoos-pc-iso.yml">Download latest ISO package (.zip)</a><a class="btn secondary" href="https://github.com/gw140427-rgb/neoos/actions/workflows/neoos-pc-iso.yml">View build artifacts</a></div><p class="muted" id="iso-build-details">A published build will offer the ISO file directly, plus a SHA-256 checksum. If no release exists yet, the page falls back to a downloadable build artifact ZIP.</p><p><a id="iso-checksum-download" href="https://github.com/gw140427-rgb/neoos/actions/workflows/neoos-pc-iso.yml">Download SHA-256 checksum</a></p></article>
-      <article class="card"><span class="tag">Android · Guide</span><h2>Podroid / Debian</h2><p>For Android users, use the separate Podroid and Debian container instructions. The PC ISO cannot be installed on a Galaxy phone.</p><div class="actions"><a class="btn secondary" href="https://github.com/gw140427-rgb/neoos/tree/main/linux">Linux container files</a><a class="btn secondary" href="https://github.com/gw140427-rgb/neoos">Project README</a></div></article>
-    </section>
-    <section class="section"><h2>Safe install checklist</h2><div class="steps"><div class="step"><strong>01 · Read the notes</strong><span class="muted">Review system requirements and known limitations before booting.</span></div><div class="step"><strong>02 · Verify the file</strong><span class="muted">Use the SHA-256 checksum published with the exact release. If none is published, do not assume the file is verified.</span></div><div class="step"><strong>03 · Test first</strong><span class="muted">Boot in a virtual machine first. Do not overwrite a disk or phone boot partition during an experiment.</span></div></div></section>
-    <section class="section"><h2>What this project is—and isn't</h2><p class="muted">NeoOS currently contains a browser demo, a Podroid/Docker Debian container prototype, utility scripts, and an experimental PC live ISO. These are separate tracks; this page does not imply they are one integrated operating system. Release links, checksums, and compatibility claims should be added only after each build is tested.</p><p><a href="https://github.com/gw140427-rgb/neoos/blob/main/os/README.md">PC ISO build guide</a> · <a href="https://github.com/gw140427-rgb/neoos/blob/main/docs/PROJECT_SCOPE.md">Scope and verification notes</a> · <a href="https://github.com/gw140427-rgb/neoos/issues">Report a problem</a></p></section>
-  </main>
-  <footer class="wrap foot">NeoOS is an experimental community project. No warranty is provided. <a href="https://github.com/gw140427-rgb/neoos">View source on GitHub</a>.</footer>
-  <script>
-    (async function () {
-      const repo = "gw140427-rgb/neoos";
-      const workflow = "neoos-pc-iso.yml";
-      const status = document.getElementById("download-status");
-      const download = document.getElementById("pc-iso-download");
-      const heroDownload = document.getElementById("latest-iso-download");
-      const details = document.getElementById("iso-build-details");
-      const checksum = document.getElementById("iso-checksum-download");
-      const fallback = "https://github.com/" + repo + "/actions/workflows/" + workflow;
-      download.href = fallback;
-      heroDownload.href = fallback;
-      checksum.href = fallback;
-      try {
-        const releasesResponse = await fetch("https://api.github.com/repos/" + repo + "/releases?per_page=20", { headers: { "Accept": "application/vnd.github+json" } });
-        if (!releasesResponse.ok) throw new Error("GitHub releases lookup returned HTTP " + releasesResponse.status);
-        const releases = await releasesResponse.json();
-        const release = releases.find(item => item.prerelease && !item.draft && item.tag_name.startsWith("neoos-pc-") && item.assets.some(asset => asset.name.endsWith(".iso")));
-        if (release) {
-          const iso = release.assets.find(asset => asset.name.endsWith(".iso"));
-          const checksumAsset = release.assets.find(asset => asset.name.endsWith(".sha256"));
-          download.href = iso.browser_download_url;
-          heroDownload.href = iso.browser_download_url;
-          download.textContent = "Download ISO (.iso)";
-          heroDownload.textContent = "Download PC ISO (.iso)";
-          if (checksumAsset) checksum.href = checksumAsset.browser_download_url;
-          else checksum.hidden = true;
-          details.textContent = release.name + " · " + new Date(release.published_at).toLocaleString() + " · " + Math.round(iso.size / 1024 / 1024) + " MB. Direct ISO file; verify SHA-256 before booting.";
-          status.textContent = "Download ready: a published NeoOS PC ISO file was found.";
-          return;
-        }
-        const runsResponse = await fetch("https://api.github.com/repos/" + repo + "/actions/workflows/" + workflow + "/runs?branch=main&status=success&per_page=1", { headers: { "Accept": "application/vnd.github+json" } });
-        if (!runsResponse.ok) throw new Error("GitHub Actions run lookup returned HTTP " + runsResponse.status);
-        const runsData = await runsResponse.json();
-        const run = (runsData.workflow_runs || []).find(item => item.conclusion === "success" && item.head_branch === "main");
-        if (!run) throw new Error("No successful ISO build was found on main yet.");
-        const artifactsResponse = await fetch("https://api.github.com/repos/" + repo + "/actions/runs/" + run.id + "/artifacts", { headers: { "Accept": "application/vnd.github+json" } });
-        if (!artifactsResponse.ok) throw new Error("GitHub artifact lookup returned HTTP " + artifactsResponse.status);
-        const artifactsData = await artifactsResponse.json();
-        const artifact = (artifactsData.artifacts || []).find(item => item.name === "neoos-pc-iso" && !item.expired);
-        if (!artifact) throw new Error("No unexpired ISO artifact was found.");
-        const artifactUrl = "https://github.com/" + repo + "/actions/runs/" + run.id + "/artifacts/" + artifact.id;
-        download.href = artifactUrl;
-        heroDownload.href = artifactUrl;
-        download.textContent = "Download ISO package (.zip)";
-        heroDownload.textContent = "Download ISO package (.zip)";
-        checksum.hidden = true;
-        details.textContent = "Build #" + run.run_number + " · commit " + run.head_sha.slice(0, 7) + " · " + new Date(run.updated_at || run.created_at).toLocaleString() + " · ZIP containing the ISO and checksum.";
-        status.textContent = "Download ready: a successful build artifact ZIP was found. Extract it to get the ISO file.";
-      } catch (error) {
-        status.textContent = "Download not ready yet: " + String(error.message || error) + " Open ISO build history to inspect completed builds. This page will not pretend a missing artifact exists.";
-        details.textContent = "No direct ISO file is currently verified by this page. Check build history and artifact status.";
-        download.href = fallback;
-        heroDownload.href = fallback;
-        checksum.href = fallback;
-        download.textContent = "Open ISO build history";
-        heroDownload.textContent = "Find latest ISO build";
-      }
-    })();
-  </script>
-</body>
-</html>
+<body><div class="wrap">
+<header class="top"><div class="brand">NEO<span>OS</span> / PC EDITION</div><div class="tag">EXPERIMENTAL</div></header>
+<main><section class="hero"><div class="eyebrow">A Linux desktop experiment</div><h1>NeoOS PC Edition<br>다운로드 센터</h1>
+<p>실험판 ISO는 GitHub Actions에서 생성됩니다. 성공한 최신 빌드의 아티팩트를 직접 선택할 수 있도록 공식 빌드 목록으로 연결합니다.</p>
+<div class="actions">
+<a class="btn primary" href="https://github.com/gw140427-rgb/neoos/actions/workflows/neoos-pc-iso.yml" target="_blank" rel="noopener noreferrer">ISO 빌드 및 다운로드 ↗</a>
+<a class="btn" href="https://github.com/gw140427-rgb/neoos/releases" target="_blank" rel="noopener noreferrer">릴리스 확인 ↗</a>
+<a class="btn" href="https://github.com/gw140427-rgb/neoos/blob/main/os/README.md" target="_blank" rel="noopener noreferrer">빌드 안내</a>
+</div>
+<div class="notice">다운로드 방법: 빌드 목록에서 성공한 실행을 열고 Artifacts에서 ISO ZIP을 받으세요. 압축을 풀면 ISO와 SHA-256 체크섬 파일을 확인할 수 있습니다. 아티팩트는 만료될 수 있으며, 이 페이지가 PC 부팅 성공을 보증하지는 않습니다.</div>
+</section>
+<section class="grid"><article class="card"><h2>빌드 정보</h2><p><strong>NeoOS PC Edition</strong></p><p class="muted">Debian 기반 · x86_64 · Live ISO · KDE Plasma</p><span class="status">실험판 · 실제 PC 부팅 미검증</span><p class="muted">Debian 12가 기본 빌드 대상입니다. Debian 10/11은 호환성 시험용이며 보안 지원이 종료된 릴리스이므로 일반적인 인터넷 사용에는 권장하지 않습니다.</p></article>
+<aside class="card"><h2>다운로드 전에 확인하세요</h2><ul><li>ISO와 압축 해제 파일을 위한 저장 공간을 확보하세요.</li><li>체크섬 파일로 ISO의 SHA-256을 확인하세요.</li><li>먼저 가상 머신에서 부팅을 시험하세요.</li><li>실제 디스크에 설치하면 데이터가 지워질 수 있으니 설치 대상과 파티션을 신중하게 확인하세요.</li></ul></aside></section></main>
+<footer class="foot"><span>NeoOS Lab · Experimental software</span><span><a href="https://github.com/gw140427-rgb/neoos">GitHub</a> · <a href="https://github.com/gw140427-rgb/neoos/actions">Actions</a></span></footer>
+</div></body></html>
