@@ -10,6 +10,8 @@ import os
 import subprocess
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from diagnostics import collect_diagnostics
+
 HOST = "0.0.0.0"
 PORT = int(os.environ.get("PORT", "8081"))
 MAX_COMMAND = 1000
@@ -31,6 +33,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/health":
             self._json(200, {"ok": True, "service": "neoos-linux"})
+        elif self.path == "/diagnostics":
+            # Read-only data only: no shell commands, writes, or Docker socket access.
+            self._json(200, collect_diagnostics())
         else:
             self._json(404, {"ok": False, "error": "Not Found"})
 

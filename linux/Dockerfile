@@ -11,6 +11,7 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY bridge.py /app/bridge.py
+COPY diagnostics.py /app/diagnostics.py
 RUN chown -R 1000:1000 /app /home/neoos
 
 USER 1000:1000

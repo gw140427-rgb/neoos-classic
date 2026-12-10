@@ -53,6 +53,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Linux diagnostics unit and endpoint tests
+        run: python -m unittest discover -s linux -p 'test_*.py' -v
       - name: Build Linux container image
         run: docker build ./linux --file linux/Dockerfile --tag neoos-linux:ci
       - name: Start container with restricted permissions
@@ -78,6 +83,12 @@ jobs:
           done
           docker logs neoos-linux-ci
           exit 1
+      - name: Verify diagnostics endpoint
+        run: |
+          response=$(curl --fail --silent http://127.0.0.1:18081/diagnostics)
+          echo "$response" | grep -q '"service": "neoos-linux"'
+          echo "$response" | grep -q '"disk"'
+          echo "$response" | grep -q '"capabilities"'
       - name: Verify command execution is disabled by default
         run: |
           status=$(curl --silent --output /tmp/bridge-response.json --write-out "%{http_code}" \
